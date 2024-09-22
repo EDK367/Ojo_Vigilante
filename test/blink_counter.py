@@ -1,3 +1,4 @@
+# aca se ara la prueba individual de contenos de los ojos
 import cv2
 import mediapipe as mp
 import numpy as np
