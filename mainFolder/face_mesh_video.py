@@ -6,6 +6,10 @@ import mediapipe as mp
 mp_face_mesh = mp.solutions.face_mesh
 mp_drawing = mp.solutions.drawing_utils
 
+# los puntos para poder definir los ojos tanto izquierdo como derecho
+index_left_eye = [33, 160, 158, 133, 153, 144]
+index_right_eye = [362, 385, 387, 263, 373, 380]
+
 # realizamos la captura de la camara
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 # configuracion de ancho y alto
@@ -27,7 +31,8 @@ with mp_face_mesh.FaceMesh(
         if ret == False:
             break
         frame = cv2.flip(frame, 1) # modo espejo
-
+        # altura y ancho segun el frame
+        height, width, _ = frame.shape 
         # LOGICA PARA PODER REALIZAR EL FACE_MESH
         # asignacion de colores
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # colores en formato rgb
@@ -35,12 +40,27 @@ with mp_face_mesh.FaceMesh(
 
         # dibujo de los puntos con el coloreado
         if results.multi_face_landmarks is not None:
+            # for para la malla facial
             for face_landmarks in results.multi_face_landmarks:
                 mp_drawing.draw_landmarks(frame, face_landmarks,
                     mp_face_mesh.FACEMESH_CONTOURS,
                     mp_drawing.DrawingSpec(color = (0, 128, 0), thickness = 1, circle_radius = 1), # landmarks
                     mp_drawing.DrawingSpec(color = (255, 255, 255), thickness = 1)) # circle
-
+                
+            # este for es para los ojos
+            for face_landmarks in results.multi_face_landmarks: # este for sirve para mantener ambos datos independientes
+                for index in index_left_eye:
+                    x = int(face_landmarks.landmark[index].x * width)
+                    y = int(face_landmarks.landmark[index].y * height)
+                    cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
+                    cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
+                for index in index_right_eye:
+                    x = int(face_landmarks.landmark[index].x * width)
+                    y = int(face_landmarks.landmark[index].y * height)
+                    cv2.circle(frame, (x,y), 2, (0, 0, 0), 1)
+                    cv2.circle(frame, (x,y), 1, (0, 45, 0), 1)
+          
+          
         # logica para poder cerrar lo que es el frame de la camara
         cv2.imshow("Ojo Vigilante", frame) # nombre del frame
         k = cv2.waitKey(1) & 0xFF
