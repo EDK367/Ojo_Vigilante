@@ -2,6 +2,8 @@
 import cv2
 import mediapipe as mp
 
+
+#LOS PUNTOS ESTAN EN IMAGE
 # declaracion de variables para el dibujo de los 468 puntos
 mp_face_mesh = mp.solutions.face_mesh
 mp_drawing = mp.solutions.drawing_utils
