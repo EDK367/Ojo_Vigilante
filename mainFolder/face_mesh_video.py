@@ -19,6 +19,12 @@ cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 #cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)  # Ancho deseado
 #cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)  # Alto deseado
 
+#variables para llevar conteos de sueños temporales 
+longBlinks = 1 #parpadeos largos
+shortBlinks = 0 #parpadeos cortos
+yawns = 0 #bostezos
+cabeceo = 0 #cabeceos
+rubs = 0 #frotaciones de ojos
 
 # configuramos todos los datos necesarios para la captura de la camara
 with mp_face_mesh.FaceMesh(
@@ -62,7 +68,12 @@ with mp_face_mesh.FaceMesh(
                     y = int(face_landmarks.landmark[index].y * height)
                     cv2.circle(frame, (x,y), 2, (0, 0, 0), 1)
                     cv2.circle(frame, (x,y), 1, (0, 45, 0), 1)
-          
+            #mostrando los contadores en el frame
+            cv2.putText(frame, "Parpadeos Largos: "+ str(longBlinks), (5, 403), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Parpadeos Cortos: "+ str(shortBlinks), (5, 421), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Bostezos: "+ str(yawns), (5, 439), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Cabeceos: "+ str(cabeceo), (5, 457), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Frotaciones de ojos: "+ str(rubs), (5, 475), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
           
         # logica para poder cerrar lo que es el frame de la camara
         cv2.imshow("Ojo Vigilante", frame) # nombre del frame
