@@ -1,0 +1,27 @@
+
+CONTEOS
+-- conteo de parpadeos
+-- conteo de microsueños
+-- conteo de bostezos 
+-- conteo de frotacion de ojos
+-- conteo de cabezasos 
+
+ALERTAS
+-- nivel 1
+-- nivel 2
+-- nivel 3
+-- nivel 4
+
+
+NIVEL 1
+-- Alerta verde, la cual produce sonidos constantes
+
+NIVEL 2
+-- Alerta amarilla, la cual produce sonidos mas fuertes y constantes junto con vibracion del telefono
+
+NIVEL 3
+-- Alerta naraja, activa la alerta de nivel 2 y realiza una llamada a un destinario prestablecido
+
+NIVEL 4
+-- Alerta roja, activa la alerta de nivel 3 y envia por mensaje la ubicacion a un destinario prestablecido, este
+tipo de alerta es la mas alta dado que se activa solo si el conductor se quedo dormido completamente

@@ -3,7 +3,8 @@ import cv2
 import mediapipe as mp
 
 
-#LOS PUNTOS ESTAN EN IMAGE
+
+# LOS PUNTOS ESTAN EN LA IMAGEN
 # declaracion de variables para el dibujo de los 468 puntos
 mp_face_mesh = mp.solutions.face_mesh
 mp_drawing = mp.solutions.drawing_utils
@@ -22,7 +23,7 @@ cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 # configuramos todos los datos necesarios para la captura de la camara
 with mp_face_mesh.FaceMesh(
     static_image_mode = False, # al ser un video no se necesita que este activo
-    max_num_faces = 1, # cuantas caras deseamos ver en este caso solo 1
+    max_num_faces = 3, # cuantas caras deseamos ver en este caso solo 1
     min_detection_confidence=0.8,  # aumenta el umbral para mejorar la precision
     min_tracking_confidence=0.9    # mejora el seguimiento después de la deteccion inicial
     ) as face_mesh:
