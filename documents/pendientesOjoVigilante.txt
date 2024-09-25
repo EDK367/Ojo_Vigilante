@@ -1,7 +1,7 @@
 
 CONTEOS
--- conteo de parpadeos cortos (2 segs)
--- conteo de microsueños (3-5 segs)
+-- conteo de parpadeos cortos (1 segs)
+-- conteo de microsueños (>=3 segs)
 -- conteo de bostezos 
 -- conteo de frotacion de ojos
 -- conteo de cabezasos 

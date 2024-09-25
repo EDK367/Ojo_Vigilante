@@ -21,8 +21,9 @@ index_left_eye = [33, 160, 158, 133, 153, 144]
 index_right_eye = [362, 385, 387, 263, 373, 380]
 
 index_left_iris = [474, 475, 476, 477]  
-index_right_iris = [469, 470, 471, 472] 
-CLOSED_EYE = 0.22
+index_right_iris = [469, 470, 471, 472]
+
+CLOSED_EYE = 0.225
 NUM_FRAME1 = 5
 aux_counter = 0
 blink_counter = 0
@@ -60,6 +61,7 @@ with mp_face_mesh.FaceMesh(
                     coordinate_right_eye.append([x,y])#optener point
                     cv2.circle(frame, (x, y), 2, (0, 255, 255), 1)
                     cv2.circle(frame, (x, y), 1, (128, 0, 250), 1)
+
                 left_eye = eye_aspect_ratio(coordinate_left_eye)
                 right_eye = eye_aspect_ratio(coordinate_right_eye)
 
@@ -72,8 +74,13 @@ with mp_face_mesh.FaceMesh(
                 # aca esta lo del medio
                 if total_eye < CLOSED_EYE:
                     aux_counter += 1
-                    print("Ojo cerrado")
-                    print(aux_counter)
+                    #print("Ojo cerrado")
+                    #print(aux_counter)
+                else:
+                    if aux_counter >= NUM_FRAME1:
+                        aux_counter = 0
+                        blink_counter += 1
+                       # print("conteo: ", blink_counter)
 
         cv2.imshow("EYE", frame) 
         k = cv2.waitKey(1) & 0xFF
