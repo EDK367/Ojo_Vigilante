@@ -1,9 +1,0 @@
-if total_eye < CLOSED_EYE:
-                    aux_counter += 1
-                    print("Ojo cerrado")
-                    print(aux_counter)
-                else:
-                    if aux_counter >= NUM_FRAME1:
-                        aux_counter = 0
-                        blink_counter += 1
-                        print("conteo: ", blink_counter)
