@@ -1,7 +1,7 @@
 # importamos cv2 y mediapipe luego de instalarlos
 import cv2
 import mediapipe as mp
-
+from general_points import mouth_aspect_ratio
 
 
 # LOS PUNTOS ESTAN EN LA IMAGEN
@@ -16,15 +16,23 @@ index_right_eye = [362, 385, 387, 263, 373, 380]
 # realizamos la captura de la camara
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 # configuracion de ancho y alto
-#cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)  # Ancho deseado
-#cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)  # Alto deseado
+# cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)  # Ancho deseado
+# cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)  # Alto deseado
 
-#variables para llevar conteos de sueños temporales 
-longBlinks = 1 #parpadeos largos
-shortBlinks = 0 #parpadeos cortos
-yawns = 0 #bostezos
-cabeceo = 0 #cabeceos
-rubs = 0 #frotaciones de ojos
+# variables para poder llevar el control de los datos
+index_mouth = [61, 37, 267, 291, 314, 84]
+YAWN_ACTIVETE = 0.60
+NUM_FRAME = 40
+aux_counter = 0
+
+# variables para llevar conteos de sueños temporales 
+longBlinks = 1 # parpadeos largos
+shortBlinks = 0 # parpadeos cortos
+yawns = 0 # bostezos
+cabeceo = 0 # cabeceos
+rubs = 0 # frotaciones de ojos
+
+
 
 # configuramos todos los datos necesarios para la captura de la camara
 with mp_face_mesh.FaceMesh(
@@ -46,7 +54,9 @@ with mp_face_mesh.FaceMesh(
         # asignacion de colores
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # colores en formato rgb
         results = face_mesh.process(frame_rgb)
-
+        # CONTROL DE CORDENADAS DE LOS DISTINTOS COMPONENTES
+        # cordenadas para el bostezo
+        cordinate_yawn = []
         # dibujo de los puntos con el coloreado
         if results.multi_face_landmarks is not None:
             # for para la malla facial
@@ -68,7 +78,27 @@ with mp_face_mesh.FaceMesh(
                     y = int(face_landmarks.landmark[index].y * height)
                     cv2.circle(frame, (x,y), 2, (0, 0, 0), 1)
                     cv2.circle(frame, (x,y), 1, (0, 45, 0), 1)
-            #mostrando los contadores en el frame
+            
+            # este for es par la boca
+            for face_landmarks in results.multi_face_landmarks:
+                for index in index_mouth:
+                    x = int(face_landmarks.landmark[index].x * width)
+                    y = int(face_landmarks.landmark[index].y * height)
+                    cordinate_yawn.append([x,y])
+                    cv2.circle(frame, (x, y), 2, (255, 0, 255), 1)
+            total_yawn = mouth_aspect_ratio(cordinate_yawn)
+
+
+            # este if servira para los bostezos
+            if total_yawn > YAWN_ACTIVETE:
+                    aux_counter += 1
+                    #print("aca esta el conteo ", aux_counter)
+            else:
+                if aux_counter >= NUM_FRAME:
+                    aux_counter = 0
+                    yawns += 1
+
+            # mostrando los contadores en el frame
             cv2.putText(frame, "Parpadeos Largos: "+ str(longBlinks), (5, 403), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
             cv2.putText(frame, "Parpadeos Cortos: "+ str(shortBlinks), (5, 421), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
             cv2.putText(frame, "Bostezos: "+ str(yawns), (5, 439), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)

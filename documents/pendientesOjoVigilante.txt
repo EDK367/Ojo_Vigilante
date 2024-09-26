@@ -1,3 +1,8 @@
+ARRGLOS A FUTURO
+-- nombrar variables con counter para ser mas esplicitos
+-- trabajar con varios archivos tipo py para funciones repetitivas
+
+
 
 CONTEOS
 -- conteo de parpadeos cortos (1 segs)
