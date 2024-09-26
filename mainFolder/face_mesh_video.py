@@ -26,13 +26,14 @@ NUM_FRAME = 40
 aux_counter = 0
 
 # variables para llevar conteos de sueños temporales 
-longBlinks = 1 # parpadeos largos
+longBlinks = 0 # parpadeos largos
 shortBlinks = 0 # parpadeos cortos
 yawns = 0 # bostezos
 cabeceo = 0 # cabeceos
 rubs = 0 # frotaciones de ojos
 
-
+# creando ventana
+cv2.namedWindow('Ojo Vigilante', cv2.WINDOW_NORMAL)
 
 # configuramos todos los datos necesarios para la captura de la camara
 with mp_face_mesh.FaceMesh(
@@ -49,7 +50,14 @@ with mp_face_mesh.FaceMesh(
             break
         frame = cv2.flip(frame, 1) # modo espejo
         # altura y ancho segun el frame
-        height, width, _ = frame.shape 
+        height, width, _ = frame.shape
+        
+        #obteniendo los tamanios de la ventana actual 
+        screenWidth = cv2.getWindowImageRect('Ojo Vigilante')[2] #ancho
+        screenHeight = cv2.getWindowImageRect('Ojo Vigilante')[3] #largo 
+        #redimensionando el tamaño del frame en funcion de la ventana cv2
+        frame = cv2.resize(frame, (screenWidth, screenHeight))
+         
         # LOGICA PARA PODER REALIZAR EL FACE_MESH
         # asignacion de colores
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # colores en formato rgb
@@ -69,21 +77,21 @@ with mp_face_mesh.FaceMesh(
             # este for es para los ojos
             for face_landmarks in results.multi_face_landmarks: # este for sirve para mantener ambos datos independientes
                 for index in index_left_eye:
-                    x = int(face_landmarks.landmark[index].x * width)
-                    y = int(face_landmarks.landmark[index].y * height)
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
                     cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
                     cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
                 for index in index_right_eye:
-                    x = int(face_landmarks.landmark[index].x * width)
-                    y = int(face_landmarks.landmark[index].y * height)
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
                     cv2.circle(frame, (x,y), 2, (0, 0, 0), 1)
                     cv2.circle(frame, (x,y), 1, (0, 45, 0), 1)
             
-            # este for es par la boca
+            # este for es para la boca
             for face_landmarks in results.multi_face_landmarks:
                 for index in index_mouth:
-                    x = int(face_landmarks.landmark[index].x * width)
-                    y = int(face_landmarks.landmark[index].y * height)
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
                     cordinate_yawn.append([x,y])
                     cv2.circle(frame, (x, y), 2, (255, 0, 255), 1)
             total_yawn = mouth_aspect_ratio(cordinate_yawn)
@@ -99,11 +107,11 @@ with mp_face_mesh.FaceMesh(
                     yawns += 1
 
             # mostrando los contadores en el frame
-            cv2.putText(frame, "Parpadeos Largos: "+ str(longBlinks), (5, 403), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
-            cv2.putText(frame, "Parpadeos Cortos: "+ str(shortBlinks), (5, 421), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
-            cv2.putText(frame, "Bostezos: "+ str(yawns), (5, 439), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
-            cv2.putText(frame, "Cabeceos: "+ str(cabeceo), (5, 457), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
-            cv2.putText(frame, "Frotaciones de ojos: "+ str(rubs), (5, 475), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Parpadeos Largos: "+ str(longBlinks), (5, screenHeight - 95), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Parpadeos Cortos: "+ str(shortBlinks), (5, screenHeight - 75), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Bostezos: "+ str(yawns), (5, screenHeight - 55), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Cabeceos: "+ str(cabeceo), (5, screenHeight - 35), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+            cv2.putText(frame, "Frotaciones de ojos: "+ str(rubs), (5, screenHeight - 15), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
           
         # logica para poder cerrar lo que es el frame de la camara
         cv2.imshow("Ojo Vigilante", frame) # nombre del frame
