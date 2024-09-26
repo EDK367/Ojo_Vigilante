@@ -1,0 +1,59 @@
+
+
+
+    def plotting_mouth(pts_mouth):
+    # Crear la gráfica completa con todos los puntos
+    plt.style.use("ggplot")
+    plt.plot(pts_mouth, label="Mouth Aspect Ratio")
+    plt.ylim(0.1, 0.9)
+    plt.xlim(0, len(pts_mouth))  # Ajustar el límite del eje X según el número de puntos
+    plt.ylabel("Mouth Aspect Ratio")
+    plt.xlabel("Frame")
+    plt.legend()
+    plt.show()
+
+
+
+
+// este es el otro destinario
+def plotting_mouth(pts_mouth, line1):
+    global figure
+    pts = np.linspace(0, 1, 64)
+    if line1 == []:
+        plt.style.use("ggplot")
+        plt.ion()
+
+        figure, ax = plt.subplots()
+        line1, = ax.plot(pts, pts_mouth)
+        plt.ylim(0.1, 0.4)
+        plt.xlim(0.1, 0.2)
+        plt.ylabel("Mouth", fontsize=18)
+    else:
+        line1.set_ydata(pts_mouth)
+        figure.canvas.draw()
+        figure.canvas.flush_events()
+    
+    return line1
+
+    }
+
+
+
+def plotting_mouth1(pts_mouth, line1):
+    global figure
+    pts = np.linspace(0, 20, 20)
+    if line1 == []:
+        plt.style.use("ggplot")
+        plt.ion()
+
+        figure, ax = plt.subplots()
+        line1, = ax.plot(pts, pts_mouth)
+        plt.ylim(0.1, 0.99)
+        plt.xlim(0.1, 20)
+        plt.ylabel("Mouth", fontsize=18)
+    else:
+        line1.set_ydata(pts_mouth)
+        figure.canvas.draw()
+        figure.canvas.flush_events()
+    
+    return line1
