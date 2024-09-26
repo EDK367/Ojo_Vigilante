@@ -57,7 +57,11 @@ with mp_face_mesh.FaceMesh(
         screenHeight = cv2.getWindowImageRect('Ojo Vigilante')[3] #largo 
         #redimensionando el tamaño del frame en funcion de la ventana cv2
         frame = cv2.resize(frame, (screenWidth, screenHeight))
-         
+        
+        #definiendo las medidas del rectangulo
+        xInicio, YInicio = 0, int(screenHeight*0.85)
+        XFin, YFin = int(screenWidth*0.20), screenHeight
+        
         # LOGICA PARA PODER REALIZAR EL FACE_MESH
         # asignacion de colores
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # colores en formato rgb
@@ -105,7 +109,9 @@ with mp_face_mesh.FaceMesh(
                 if aux_counter >= NUM_FRAME:
                     aux_counter = 0
                     yawns += 1
-
+            
+            #pintando el rectangulo en el frame
+            cv2.rectangle(frame, (xInicio, YInicio), (XFin, YFin), (0, 0, 0), -1)
             # mostrando los contadores en el frame
             cv2.putText(frame, "Parpadeos Largos: "+ str(longBlinks), (5, screenHeight - 95), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
             cv2.putText(frame, "Parpadeos Cortos: "+ str(shortBlinks), (5, screenHeight - 75), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
