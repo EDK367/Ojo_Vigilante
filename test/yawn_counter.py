@@ -3,12 +3,22 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
+def mouth_aspect_ratio(coordinates):
+    # estas coordenadas son los de la formula solo que con arrays
+    d_A = np.linalg.norm(np.array(coordinates[1]) - np.array(coordinates[5]))
+    d_B = np.linalg.norm(np.array(coordinates[2]) - np.array(coordinates[4]))
+    d_C = np.linalg.norm(np.array(coordinates[0]) - np.array(coordinates[3]))
+
+    return (d_A + d_B) / (2 * d_C)
+
 mp_face_mesh = mp.solutions.face_mesh
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
-upper_lip = [61, 40, 37, 0, 267, 270, 269, 291, 78, 95, 88, 178, 87, 14, 317, 402]
-
-
+index_mouth = [61, 37, 267, 291, 314, 84]
+YAWN_ACTIVETE = 0.50
+NUM_FRAME = 20
+aux_counter = 0
+yawn_counter = 0
 with mp_face_mesh.FaceMesh(
     static_image_mode=False, 
     max_num_faces=1,
@@ -25,18 +35,27 @@ with mp_face_mesh.FaceMesh(
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = face_mesh.process(frame_rgb)
 
+        cordinate_yawn = []
+
         if results.multi_face_landmarks is not None:
             for face_landmarks in results.multi_face_landmarks:
-                for index in upper_lip:
+                for index in index_mouth:
                     x = int(face_landmarks.landmark[index].x * width)
                     y = int(face_landmarks.landmark[index].y * height)
-                    cv2.circle(frame, (x, y), 2, (0, 255, 255), 1)
-                    cv2.circle(frame, (x, y), 1, (128, 0, 250), 1)
+                    cordinate_yawn.append([x,y])
+                    cv2.circle(frame, (x, y), 2, (255, 0, 255), 1)
+            total_yawn = mouth_aspect_ratio(cordinate_yawn)
 
+            print(total_yawn)
 
-
-
-
+            if total_yawn > YAWN_ACTIVETE:
+                    aux_counter += 1
+                    #print("aca esta el conteo ", aux_counter)
+            else:
+                if aux_counter >= NUM_FRAME:
+                    aux_counter = 0
+                    yawn_counter += 1
+            print("total yawn ", yawn_counter)
         cv2.imshow("EYE", frame) 
         k = cv2.waitKey(1) & 0xFF
         if k == 102:  
