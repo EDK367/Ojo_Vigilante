@@ -1,9 +1,17 @@
 # importamos cv2 y mediapipe luego de instalarlos
 import cv2
 import mediapipe as mp
-from general_points import mouth_aspect_ratio
+import numpy as np
+import matplotlib.pyplot as plt
+from collections import deque
+from function.mouth_points import mouth_aspect_ratio
+from function.eyes_point import eye_aspect_ratio
+from function.mouthG import plotting_mouth
+from function.eyesG import plotting_eyes
+from func.data_mouth import plotting_imgM
+from func.data_eyes import plotting_imgE
 
-
+name = input("Ingrese su nombre: ")
 # LOS PUNTOS ESTAN EN LA IMAGEN
 # declaracion de variables para el dibujo de los 468 puntos
 mp_face_mesh = mp.solutions.face_mesh
@@ -12,7 +20,7 @@ mp_drawing = mp.solutions.drawing_utils
 # los puntos para poder definir los ojos tanto izquierdo como derecho
 index_left_eye = [33, 160, 158, 133, 153, 144]
 index_right_eye = [362, 385, 387, 263, 373, 380]
-
+index_mouth = [61, 37, 267, 291, 314, 84]
 # realizamos la captura de la camara
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 # configuracion de ancho y alto
@@ -20,10 +28,13 @@ cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 # cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)  # Alto deseado
 
 # variables para poder llevar el control de los datos
-index_mouth = [61, 37, 267, 291, 314, 84]
 YAWN_ACTIVETE = 0.60
-NUM_FRAME = 40
-aux_counter = 0
+NUM_FRAME1 = 30
+aux_counter1 = 0
+
+CLOSED_EYE = 0.20
+NUM_FRAME2 = 4
+aux_counter2 = 0
 
 # variables para llevar conteos de sueños temporales 
 longBlinks = 0 # parpadeos largos
@@ -31,7 +42,13 @@ shortBlinks = 0 # parpadeos cortos
 yawns = 0 # bostezos
 cabeceo = 0 # cabeceos
 rubs = 0 # frotaciones de ojos
-
+# variables para llevar el control de los bostezos
+line1 = [] # boca
+line2 = [] # ojos
+pts_mouth = deque(maxlen=64)
+pts_eyes = deque(maxlen=64)
+iM = 0
+iE = 0
 # creando ventana
 cv2.namedWindow('Ojo Vigilante', cv2.WINDOW_NORMAL)
 
@@ -50,15 +67,14 @@ with mp_face_mesh.FaceMesh(
             break
         frame = cv2.flip(frame, 1) # modo espejo
         # altura y ancho segun el frame
-        height, width, _ = frame.shape
         
-        #obteniendo los tamanios de la ventana actual 
+        # obteniendo los tamanios de la ventana actual 
         screenWidth = cv2.getWindowImageRect('Ojo Vigilante')[2] #ancho
         screenHeight = cv2.getWindowImageRect('Ojo Vigilante')[3] #largo 
-        #redimensionando el tamaño del frame en funcion de la ventana cv2
+        # redimensionando el tamaño del frame en funcion de la ventana cv2
         frame = cv2.resize(frame, (screenWidth, screenHeight))
         
-        #definiendo las medidas del rectangulo
+        # definiendo las medidas del rectangulo
         xInicio, YInicio = 0, int(screenHeight*0.85)
         XFin, YFin = int(screenWidth*0.20), screenHeight
         
@@ -69,6 +85,8 @@ with mp_face_mesh.FaceMesh(
         # CONTROL DE CORDENADAS DE LOS DISTINTOS COMPONENTES
         # cordenadas para el bostezo
         cordinate_yawn = []
+        coordinate_left_eye = []
+        coordinate_right_eye = []
         # dibujo de los puntos con el coloreado
         if results.multi_face_landmarks is not None:
             # for para la malla facial
@@ -83,14 +101,19 @@ with mp_face_mesh.FaceMesh(
                 for index in index_left_eye:
                     x = int(face_landmarks.landmark[index].x * screenWidth)
                     y = int(face_landmarks.landmark[index].y * screenHeight)
+                    coordinate_left_eye.append([x,y])
                     cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
                     cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
                 for index in index_right_eye:
                     x = int(face_landmarks.landmark[index].x * screenWidth)
                     y = int(face_landmarks.landmark[index].y * screenHeight)
+                    coordinate_right_eye.append([x,y])
                     cv2.circle(frame, (x,y), 2, (0, 0, 0), 1)
                     cv2.circle(frame, (x,y), 1, (0, 45, 0), 1)
-            
+            left_eye = eye_aspect_ratio(coordinate_left_eye)
+            right_eye = eye_aspect_ratio(coordinate_right_eye)
+            total_eye = (right_eye + left_eye) / 2
+
             # este for es para la boca
             for face_landmarks in results.multi_face_landmarks:
                 for index in index_mouth:
@@ -103,13 +126,32 @@ with mp_face_mesh.FaceMesh(
 
             # este if servira para los bostezos
             if total_yawn > YAWN_ACTIVETE:
-                    aux_counter += 1
+                    aux_counter1 += 1
                     #print("aca esta el conteo ", aux_counter)
             else:
-                if aux_counter >= NUM_FRAME:
-                    aux_counter = 0
+                if aux_counter1 >= NUM_FRAME1:
+                    aux_counter1 = 0
                     yawns += 1
-            
+            # este if servira para los microsueños
+            if total_eye < CLOSED_EYE:
+                    aux_counter2 += 1
+                    #print("Ojo cerrado")
+                    #print(aux_counter)
+            else:
+                if aux_counter2 >= NUM_FRAME1:
+                    aux_counter2 = 0
+                    shortBlinks += 1
+                    #print("conteo: ", blink_counter)
+
+            # almacenar los datos
+            pts_mouth.append(total_yawn) 
+            pts_eyes.append(total_eye)
+            if iM > 64: # se verifican los 64 datos
+                line1 = plotting_mouth(pts_mouth, line1)
+            iM += 1
+            if iE > 64: # se verifican los 64 datos
+                line2 = plotting_eyes(pts_eyes, line2)
+            iE += 1
             #pintando el rectangulo en el frame
             cv2.rectangle(frame, (xInicio, YInicio), (XFin, YFin), (0, 0, 0), -1)
             # mostrando los contadores en el frame
@@ -121,12 +163,18 @@ with mp_face_mesh.FaceMesh(
           
         # logica para poder cerrar lo que es el frame de la camara
         cv2.imshow("Ojo Vigilante", frame) # nombre del frame
+
         k = cv2.waitKey(1) & 0xFF
         # if para poder cerrar el programa al presionar...
         # la letra 102 del codigo ascci en esta caso es f
         if k == 102:
             break
+        key = cv2.waitKey(20)
+
 
 # captura y destruccion de la camara
 cap.release()
-cv2.destroyAllWindows()
+cv2.destroyAMllWindows()
+plotting_imgM(pts_mouth, name)
+plotting_imgE(pts_eyes, name)
+plt.close('all')

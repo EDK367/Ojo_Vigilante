@@ -5,6 +5,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from collections import deque
 
+name = input("Ingrese su nombre: ")
 def mouth_aspect_ratio(coordinates):
     # estas coordenadas son los de la formula solo que con arrays
     d_A = np.linalg.norm(np.array(coordinates[1]) - np.array(coordinates[5]))
@@ -31,6 +32,16 @@ def plotting_mouth(pts_mouth, line1):
         figure.canvas.flush_events()
     
     return line1
+def plotting_img():
+    plt.style.use("ggplot")
+    plt.figure()  # Crear una nueva figura
+    plt.plot(list(pts_mouth), label="Mouth Aspect Ratio")
+    plt.ylim(0.1, 0.9)
+    plt.xlim(0, len(pts_mouth))  # Ajustar el límite del eje X
+    plt.ylabel("Mouth Aspect Ratio")
+    plt.xlabel("Frame")
+    plt.legend()
+    plt.savefig(f'doc/img/mouth/{name}.png')  # Guarda la imagen en formato PNG
 
 mp_face_mesh = mp.solutions.face_mesh
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
@@ -102,5 +113,6 @@ try:
 finally:
     cap.release()
     cv2.destroyAllWindows()
-    plt.savefig('mouth_aspect_ratio_graph.png')  # Guarda la imagen en formato PNG
+     # Graficar y guardar la imagen final después de que el bucle ha terminado
+    plotting_img()
     plt.close('all')

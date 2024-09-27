@@ -11,6 +11,7 @@ CONTEOS
 -- conteo de frotacion de ojos
 -- conteo de cabezasos 
 
+
 ALERTAS
 -- Existen varios nivel el cual al activarse este cambiara el fondo segun el tipo de nivel que se encuentre 
 -- nivel 1
@@ -33,6 +34,7 @@ NIVEL 4
 tipo de alerta es la mas alta dado que se activa solo si el conductor se quedo dormido completamente
 
 COMPONENTES
--- la integracion de la boca 
+-- integracion de los ojos con el conteo
+-- utilizacion de datos concretos
 -- el componente de las manos 
 -- el componente del cuerpo son 3 puntos
