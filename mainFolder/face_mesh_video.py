@@ -33,7 +33,7 @@ NUM_FRAME1 = 30
 aux_counter1 = 0
 
 CLOSED_EYE = 0.20
-NUM_FRAME2 = 4
+NUM_FRAME2 = 5
 aux_counter2 = 0
 
 # variables para llevar conteos de sueños temporales 
@@ -71,7 +71,7 @@ try:
             frame = cv2.flip(frame, 1) # modo espejo
             # altura y ancho segun el frame
             # obteniendo los tamanios de la ventana actual 
-            # Intentar obtener el tamaño de la ventana si existe
+            # intentar obtener el tamaño de la ventana si existe
             try:
                 screenWidth = cv2.getWindowImageRect('Ojo Vigilante')[2]  # ancho
                 screenHeight = cv2.getWindowImageRect('Ojo Vigilante')[3]  # alto
@@ -79,7 +79,7 @@ try:
                 # Si no se puede obtener el tamaño, usar valores predeterminados
                 screenWidth, screenHeight = frame.shape[1], frame.shape[0]
 
-            # Redimensionar el frame basado en el tamaño de la ventana
+            # redimensionar el frame basado en el tamaño de la ventana
             frame = cv2.resize(frame, (screenWidth, screenHeight))
         
             # definiendo las medidas del rectangulo
@@ -167,10 +167,11 @@ try:
           
             # logica para poder cerrar lo que es el frame de la camara
             cv2.imshow("Ojo Vigilante", frame) # nombre del frame
-            if iM > 64: # se verifican los 64 datos
+            if len(pts_mouth) > 64: # se verifican los 64 datos
                 line1 = plotting_mouth(pts_mouth, line1)
             iM += 1
-            if iE > 64: # se verifican los 64 datos
+            
+            if len(pts_eyes) > 64: # se verifican los 64 datos
                 line2 = plotting_eyes(pts_eyes, line2)
             iE += 1
             k = cv2.waitKey(1) & 0xFF
@@ -193,3 +194,4 @@ finally:
     if name:
         plotting_imgM(pts_mouthImg, name)
         plotting_imgE(pts_eyesImg, name)
+        

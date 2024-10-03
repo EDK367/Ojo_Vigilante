@@ -6,7 +6,7 @@ def plotting_imgE(pts_eyes, name):
     plt.style.use("ggplot")
     plt.figure()  # Crear una nueva figura
     plt.plot(list(pts_eyes), label="Eyes Aspect Ratio")
-    plt.ylim(0.1, 0.9)
+    plt.ylim(0.1, 0.35)
     plt.xlim(0, len(pts_eyes))  # Ajustar el limite del eje X
     plt.ylabel("Eyes Aspect Ratio")
     plt.xlabel("Frame2")
