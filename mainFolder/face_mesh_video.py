@@ -60,9 +60,13 @@ try:
     with mp_face_mesh.FaceMesh(
         static_image_mode = False, # al ser un video no se necesita que este activo
         max_num_faces = 3, # cuantas caras deseamos ver en este caso solo 1
+        refine_landmarks=True, # mejora la captura de ojos y boca
         min_detection_confidence=0.8,  # aumenta el umbral para mejorar la precision
         min_tracking_confidence=0.9    # mejora el seguimiento después de la deteccion inicial
-        ) as face_mesh:
+    ) as face_mesh, mp_holistic.Holistic(
+            static_image_mode = False, 
+            model_complexity = 1
+    ) as holistic:
         
         # while para evitar errores, verifica si todo funciona
         while True:
@@ -91,12 +95,42 @@ try:
             # asignacion de colores
             frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # colores en formato rgb
             results = face_mesh.process(frame_rgb)
+            resultsHolistic = holistic.process(frame_rgb)
             # CONTROL DE CORDENADAS DE LOS DISTINTOS COMPONENTES
             # cordenadas para el bostezo
             cordinate_yawn = []
             coordinate_left_eye = []
             coordinate_right_eye = []
             # dibujo de los puntos con el coloreado
+            
+            
+            # rostro # FACEMESH_CONTOURS # FACEMESH_TESSELATION
+            mp_drawing.draw_landmarks(
+                frame, resultsHolistic.face_landmarks, mp_holistic.FACEMESH_TESSELATION,
+                mp_drawing.DrawingSpec(color = (255, 255, 0), thickness = 1, circle_radius = 1),
+                mp_drawing.DrawingSpec(color = (255, 0, 0), thickness = 1)
+            )
+        
+            # mano izquierda
+            mp_drawing.draw_landmarks(
+                frame, resultsHolistic.left_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
+                mp_drawing.DrawingSpec(color = (255, 255, 0), thickness = 2, circle_radius = 1),
+                mp_drawing.DrawingSpec(color = (255, 0, 0), thickness = 2)
+            )
+        
+            # mano derecha
+            mp_drawing.draw_landmarks(
+                frame, resultsHolistic.right_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
+                mp_drawing.DrawingSpec(color = (0, 255, 0), thickness = 2, circle_radius = 1),
+                mp_drawing.DrawingSpec(color = (57, 143, 0), thickness = 2)
+            )
+            # postura
+            mp_drawing.draw_landmarks(
+                frame, resultsHolistic.pose_landmarks, mp_holistic.POSE_CONNECTIONS,
+                mp_drawing.DrawingSpec(color = (203, 192, 255), thickness = 2, circle_radius = 1),
+                mp_drawing.DrawingSpec(color = (203, 192, 255), thickness = 2)
+            )
+            
             if results.multi_face_landmarks is not None:
                 # for para la malla facial
                 for face_landmarks in results.multi_face_landmarks:

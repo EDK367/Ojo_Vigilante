@@ -1,4 +1,4 @@
-# importamos las librerías necesarias
+# importamos las librerias necesarias
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -14,7 +14,7 @@ from func.data_eyes import plotting_imgE
 
 name = input("Ingrese su nombre: ")
 
-# Declaración de variables para el dibujo de puntos faciales y mallas
+# Declaracion de variables para el dibujo de puntos faciales y mallas
 mp_face_mesh = mp.solutions.face_mesh
 mp_drawing = mp.solutions.drawing_utils
 mp_holistic = mp.solutions.holistic
@@ -24,7 +24,7 @@ index_left_eye = [33, 160, 158, 133, 153, 144]
 index_right_eye = [362, 385, 387, 263, 373, 380]
 index_mouth = [61, 37, 267, 291, 314, 84]
 
-# Configuración de la cámara
+# Configuracion de la camara
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
 # Variables de control para conteos y seguimiento
@@ -43,7 +43,7 @@ yawns = 0
 cabeceo = 0
 rubs = 0
 
-# Almacenamiento de puntos para gráficos de boca y ojos
+# Almacenamiento de puntos para graficos de boca y ojos
 line1 = [] # boca
 line2 = [] # ojos
 pts_mouth = deque(maxlen=64)
@@ -57,10 +57,11 @@ iE = 0
 cv2.namedWindow('Ojo Vigilante', cv2.WINDOW_NORMAL)
 
 try:
-    # Configuración de Mediapipe Holistic
+    # Configuracion de Mediapipe Holistic
     with mp_holistic.Holistic(
         static_image_mode=False,
-        model_complexity=2,
+        model_complexity=0,
+
         min_detection_confidence=0.8,
         min_tracking_confidence=0.9
     ) as holistic:
@@ -85,7 +86,7 @@ try:
             # Procesamos la imagen con Mediapipe Holistic
             results = holistic.process(frame_rgb)
 
-            # Detección de malla facial (cara y boca)
+            # Deteccion de malla facial (cara y boca)
             if results.face_landmarks:
                 mp_drawing.draw_landmarks(
                     frame, results.face_landmarks, mp_holistic.FACEMESH_CONTOURS,
@@ -111,7 +112,7 @@ try:
                         aux_counter1 = 0
                         yawns += 1
 
-            # Detección de ojos (izquierdo y derecho)
+            # Deteccion de ojos (izquierdo y derecho)
             if results.face_landmarks:
                 coordinate_left_eye = []
                 coordinate_right_eye = []
@@ -183,7 +184,7 @@ try:
             if len(pts_eyes) > 64:
                 line2 = plotting_eyes(pts_eyes, line2)
 
-            # Cerrar la aplicación
+            # Cerrar la aplicacion
             k = cv2.waitKey(1) & 0xFF
             if not cv2.getWindowProperty("Ojo Vigilante", cv2.WND_PROP_VISIBLE):
                 plt.close('all')
@@ -197,7 +198,7 @@ finally:
     cv2.destroyAllWindows()
     plt.close('all')
 
-    # Graficar y guardar los datos de ojos y boca después de que el bucle haya terminado
+    # Graficar y guardar los datos de ojos y boca despues de que el bucle haya terminado
     if name:
         plotting_imgM(pts_mouthImg, name)
         plotting_imgE(pts_eyesImg, name)
