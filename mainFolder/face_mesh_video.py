@@ -16,6 +16,7 @@ name = input("Ingrese su nombre: ")
 # declaracion de variables para el dibujo de los 468 puntos
 mp_face_mesh = mp.solutions.face_mesh
 mp_drawing = mp.solutions.drawing_utils
+mp_holistic = mp.solutions.holistic
 
 # los puntos para poder definir los ojos tanto izquierdo como derecho
 index_left_eye = [33, 160, 158, 133, 153, 144]
@@ -62,7 +63,7 @@ try:
         min_detection_confidence=0.8,  # aumenta el umbral para mejorar la precision
         min_tracking_confidence=0.9    # mejora el seguimiento después de la deteccion inicial
         ) as face_mesh:
-    
+        
         # while para evitar errores, verifica si todo funciona
         while True:
             ret, frame = cap.read()
@@ -167,6 +168,7 @@ try:
           
             # logica para poder cerrar lo que es el frame de la camara
             cv2.imshow("Ojo Vigilante", frame) # nombre del frame
+            
             if len(pts_mouth) > 64: # se verifican los 64 datos
                 line1 = plotting_mouth(pts_mouth, line1)
             iM += 1
@@ -194,4 +196,5 @@ finally:
     if name:
         plotting_imgM(pts_mouthImg, name)
         plotting_imgE(pts_eyesImg, name)
+        
         
