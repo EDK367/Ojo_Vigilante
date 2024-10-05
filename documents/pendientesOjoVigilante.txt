@@ -19,7 +19,6 @@ ALERTAS
 -- nivel 3
 -- nivel 4
 
-
 NIVEL 1
 -- Alerta verde, la cual produce sonidos constantes
 
@@ -33,11 +32,20 @@ NIVEL 4
 -- Alerta roja, activa la alerta de nivel 3 y envia por mensaje la ubicacion a un destinario prestablecido, este
 tipo de alerta es la mas alta dado que se activa solo si el conductor se quedo dormido completamente
 
+<<<<<<< HEAD
 DESACTIVACION DE ALERTAS
 -- Nivel 1 y 2: levantar un dedo frente la camara 
 -- Nivel 3: levantar dos dedos durante dos segundos
 -- Nivel 4: presionar un boton (se tiene 6 segundos para desactivar a travez de un boton) 
 
+=======
+INDICADORES DE ALERTAS
+
+-- Alerta 1 (verde): Parpadeos cortos o uno o dos indicios menores de somnolencia, como un pequeño bostezo o una ligera frotación de ojos.
+-- Alerta 2 (amarilla): Combinación de varios indicadores o signos más fuertes de somnolencia, como varios parpadeos cortos consecutivos o un bostezo prolongado.
+-- Alerta 3 (naranja): Microsueños, cabeceos, repetidas frotaciones de ojos y varios indicadores en un corto periodo de tiempo.
+-- Alerta 4 (roja): El sistema detecta que el conductor ha cerrado los ojos por un periodo prolongado o hay una combinación extrema de indicadores que demuestran que está completamente dormido.
+>>>>>>> fad6288d81447c55fdb493370cffb1f2662e9d63
 
 COMPONENTES
 -- integracion de los ojos con el conteo
