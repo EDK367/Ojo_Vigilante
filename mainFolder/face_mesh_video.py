@@ -14,11 +14,11 @@ name = input("Ingrese su nombre: ")
 
 # LOS PUNTOS ESTAN EN LA IMAGEN
 # declaracion de variables para el dibujo de los 468 puntos
-mp_face_mesh = mp.solutions.face_mesh
 mp_drawing = mp.solutions.drawing_utils
+mp_face_mesh = mp.solutions.face_mesh
 mp_holistic = mp.solutions.holistic
 
-# los puntos para poder definir los ojos tanto izquierdo como derecho
+# los puntos para poder definir los ojos tanto izquierdo como derecho y boca
 index_left_eye = [33, 160, 158, 133, 153, 144]
 index_right_eye = [362, 385, 387, 263, 373, 380]
 index_mouth = [61, 37, 267, 291, 314, 84]
@@ -230,5 +230,3 @@ finally:
     if name:
         plotting_imgM(pts_mouthImg, name)
         plotting_imgE(pts_eyesImg, name)
-        
-        

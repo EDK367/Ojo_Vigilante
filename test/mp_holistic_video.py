@@ -6,6 +6,8 @@ mp_holistic = mp.solutions.holistic
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
 
+index_posture = [12, 11]
+
 with mp_holistic.Holistic(
         static_image_mode = False, 
         model_complexity = 2
@@ -43,12 +45,14 @@ with mp_holistic.Holistic(
         )
         
         # postura
+        cordinate_posture = []
         mp_drawing.draw_landmarks(
             frame, results.pose_landmarks, mp_holistic.POSE_CONNECTIONS,
             mp_drawing.DrawingSpec(color = (203, 192, 255), thickness = 2, circle_radius = 1),
             mp_drawing.DrawingSpec(color = (203, 192, 255), thickness = 2)
         )
         cv2.imshow("Ojo Vigilante", frame)
+        
         
         k = cv2.waitKey(1) & 0xFF
         if not cv2.getWindowProperty("Ojo Vigilante", cv2.WND_PROP_VISIBLE):

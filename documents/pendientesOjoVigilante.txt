@@ -1,6 +1,5 @@
 ARRGLOS A FUTURO
 -- nombrar variables con counter para ser mas esplicitos
--- trabajar con varios archivos tipo py para funciones repetitivas
 
 
 
@@ -13,6 +12,7 @@ CONTEOS
 
 
 ALERTAS
+
 -- Existen varios nivel el cual al activarse este cambiara el fondo segun el tipo de nivel que se encuentre 
 -- nivel 1
 -- nivel 2
@@ -33,8 +33,13 @@ NIVEL 4
 -- Alerta roja, activa la alerta de nivel 3 y envia por mensaje la ubicacion a un destinario prestablecido, este
 tipo de alerta es la mas alta dado que se activa solo si el conductor se quedo dormido completamente
 
+DESACTIVACION DE ALERTAS
+-- Nivel 1 y 2: levantar un dedo frente la camara 
+-- Nivel 3: levantar dos dedos durante dos segundos
+-- Nivel 4: presionar un boton (se tiene 6 segundos para desactivar a travez de un boton) 
+
+
 COMPONENTES
 -- integracion de los ojos con el conteo
 -- utilizacion de datos concretos
--- el componente de las manos 
--- el componente del cuerpo son 3 puntos
+-- el componente del cuerpo son 3 puntos, YA SE TIENE 2
