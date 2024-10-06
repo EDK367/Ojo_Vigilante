@@ -4,24 +4,28 @@ import mediapipe as mp
 import numpy as np
 import matplotlib.pyplot as plt
 from collections import deque
-from function.mouth_points import mouth_aspect_ratio
-from function.eyes_point import eye_aspect_ratio
+from function.function_points import aspect_ratio, average, calculate_distance
+from tools.drawing import drawing_triangle, plotting_imgMouth, plotting_imgEyes
+# estas 2 funciones estan para recolectar informacion en tiempo real
+# posible eliminacion 
 from function.mouthG import plotting_mouth
 from function.eyesG import plotting_eyes
-from func.data_mouth import plotting_imgM
-from func.data_eyes import plotting_imgE
+
 name = input("Ingrese su nombre: ")
 
-# LOS PUNTOS ESTAN EN LA IMAGEN
 # declaracion de variables para el dibujo de los 468 puntos
 mp_drawing = mp.solutions.drawing_utils
-mp_face_mesh = mp.solutions.face_mesh
 mp_holistic = mp.solutions.holistic
+mp_face_mesh = mp.solutions.face_mesh
 
+# LOS PUNTOS ESTAN EN LAS IMAGENES DE AHI SE LLENA LOS ARRAY
 # los puntos para poder definir los ojos tanto izquierdo como derecho y boca
 index_left_eye = [33, 160, 158, 133, 153, 144]
 index_right_eye = [362, 385, 387, 263, 373, 380]
 index_mouth = [61, 37, 267, 291, 314, 84]
+# los puntos para poder definir hombros y nariz
+index_shoulder = [11, 12]
+index_shoulder_and_nose = [0, 11, 12]
 # realizamos la captura de la camara
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 # configuracion de ancho y alto
@@ -30,25 +34,30 @@ cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
 # variables para poder llevar el control de los datos
 YAWN_ACTIVETE = 0.60
-NUM_FRAME1 = 30
-aux_counter1 = 0
+NUM_FRAME_YAWN = 30
+aux_counter_mouth = 0
 
 CLOSED_EYE = 0.20
-NUM_FRAME2 = 5
-aux_counter2 = 0
+NUM_FRAME_CLOSED = 5
+aux_counter_eye = 0
 
-# variables para llevar conteos de sueños temporales 
+DOZING_OFF = 60
+NUM_FRAME_DOZZING = 2
+aux_counter_dozzing = 0
+
+
 longBlinks = 0 # parpadeos largos
 shortBlinks = 0 # parpadeos cortos
 yawns = 0 # bostezos
-cabeceo = 0 # cabeceos
+nodding_off = 0 # cabeceos
 rubs = 0 # frotaciones de ojos
-# variables para llevar el control de los bostezos
+# variables para llevar el control de datos
+distance_shoulder_nose = 0
 line1 = [] # boca
 line2 = [] # ojos
 pts_mouth = deque(maxlen=64)
-pts_mouthImg = []
 pts_eyes = deque(maxlen=64)
+pts_mouthImg = []
 pts_eyesImg = []
 iM = 0
 iE = 0
@@ -95,42 +104,88 @@ try:
             # asignacion de colores
             frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # colores en formato rgb
             results = face_mesh.process(frame_rgb)
-            resultsHolistic = holistic.process(frame_rgb)
+            results_holistic = holistic.process(frame_rgb)
             # CONTROL DE CORDENADAS DE LOS DISTINTOS COMPONENTES
-            # cordenadas para el bostezo
+            # cordenadas para los puntos importantes
             cordinate_yawn = []
             coordinate_left_eye = []
             coordinate_right_eye = []
-            # dibujo de los puntos con el coloreado
-            
+            coordinate_shoulder_nose = []
             
             # rostro # FACEMESH_CONTOURS # FACEMESH_TESSELATION
             mp_drawing.draw_landmarks(
-                frame, resultsHolistic.face_landmarks, mp_holistic.FACEMESH_TESSELATION,
+                frame, results_holistic.face_landmarks, mp_holistic.FACEMESH_TESSELATION,
                 mp_drawing.DrawingSpec(color = (255, 255, 0), thickness = 1, circle_radius = 1),
                 mp_drawing.DrawingSpec(color = (255, 0, 0), thickness = 1)
             )
         
             # mano izquierda
             mp_drawing.draw_landmarks(
-                frame, resultsHolistic.left_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
+                frame, results_holistic.left_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
                 mp_drawing.DrawingSpec(color = (255, 255, 0), thickness = 2, circle_radius = 1),
                 mp_drawing.DrawingSpec(color = (255, 0, 0), thickness = 2)
             )
         
             # mano derecha
             mp_drawing.draw_landmarks(
-                frame, resultsHolistic.right_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
+                frame, results_holistic.right_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
                 mp_drawing.DrawingSpec(color = (0, 255, 0), thickness = 2, circle_radius = 1),
                 mp_drawing.DrawingSpec(color = (57, 143, 0), thickness = 2)
             )
             # postura
             mp_drawing.draw_landmarks(
-                frame, resultsHolistic.pose_landmarks, mp_holistic.POSE_CONNECTIONS,
+                frame, results_holistic.pose_landmarks, mp_holistic.POSE_CONNECTIONS,
                 mp_drawing.DrawingSpec(color = (203, 192, 255), thickness = 2, circle_radius = 1),
                 mp_drawing.DrawingSpec(color = (203, 192, 255), thickness = 2)
             )
             
+            # logica para componentes que incluyen el cuerpo
+            if results_holistic.pose_landmarks is not None:
+                # variables auxiliares
+                x_shoulder = []
+                y_shoulder = []
+                x_shoulder_nose = []
+                y_shoulder_nose = []
+                # for para obtener el punto medio de hombros
+                for index in index_shoulder:
+                    x = int(results_holistic.pose_landmarks.landmark[index].x * screenWidth)
+                    y = int(results_holistic.pose_landmarks.landmark[index].y * screenHeight)
+                    x_shoulder.append(x)
+                    y_shoulder.append(y) 
+                # for para obtener los puntos de nariz y hombro
+                for index in index_shoulder_and_nose:
+                    x = int(results_holistic.pose_landmarks.landmark[index].x * screenWidth)
+                    y = int(results_holistic.pose_landmarks.landmark[index].y * screenHeight)
+                    x_shoulder_nose.append(x)
+                    y_shoulder_nose.append(y)          
+                average_shoulder_x = average(x_shoulder[0], x_shoulder[1])
+                average_shoulder_y = average(y_shoulder[0], y_shoulder[1])
+                x_shoulder_nose.append(average_shoulder_x)
+                y_shoulder_nose.append(average_shoulder_y)
+                # NOTA PARA LOS PUNTOS
+                # se tiene 8 datos donde se dividen 4 del eje X y 4 del eje Y
+                # nose (0, 4), shoulderRight (1, 5)
+                # shoulderLeft (2, 6), shoulderCenter(3, 7)
+                coordinate_shoulder_nose = x_shoulder_nose + y_shoulder_nose
+                # print(coordinates_points)
+                
+                # declaracion de puntos
+                point1 = (int(coordinate_shoulder_nose[0]), int(coordinate_shoulder_nose[4])) # nose
+                point2 = (int(coordinate_shoulder_nose[1]), int(coordinate_shoulder_nose[5])) # shoulder right
+                point3 = (int(coordinate_shoulder_nose[2]), int(coordinate_shoulder_nose[6])) # shoulder left
+                point_center = (int(coordinate_shoulder_nose[3]), int(coordinate_shoulder_nose[7])) # shoulder center
+                distance_shoulder_nose = calculate_distance(point1, point_center)
+                drawing_triangle(frame, point1, point2, point3, point_center)
+                # este if servira para los cabeceos
+                if distance_shoulder_nose < DOZING_OFF:
+                    aux_counter_dozzing += 1
+                else:
+                    if aux_counter_dozzing >= NUM_FRAME_DOZZING:
+                        aux_counter_dozzing = 0
+                        nodding_off += 1
+                    else: 
+                        aux_counter_dozzing = 0
+            # logica para los componentes que incluyen la cara
             if results.multi_face_landmarks is not None:
                 # for para la malla facial
                 for face_landmarks in results.multi_face_landmarks:
@@ -153,8 +208,8 @@ try:
                         coordinate_right_eye.append([x,y])
                         cv2.circle(frame, (x,y), 2, (0, 0, 0), 1)
                         cv2.circle(frame, (x,y), 1, (0, 45, 0), 1)
-                left_eye = eye_aspect_ratio(coordinate_left_eye)
-                right_eye = eye_aspect_ratio(coordinate_right_eye)
+                left_eye = aspect_ratio(coordinate_left_eye)
+                right_eye = aspect_ratio(coordinate_right_eye)
                 total_eye = (right_eye + left_eye) / 2
 
                 # este for es para la boca
@@ -164,27 +219,26 @@ try:
                         y = int(face_landmarks.landmark[index].y * screenHeight)
                         cordinate_yawn.append([x,y])
                         cv2.circle(frame, (x, y), 2, (255, 0, 255), 1)
-                total_yawn = mouth_aspect_ratio(cordinate_yawn)
+                total_yawn = aspect_ratio(cordinate_yawn)
 
                 # este if servira para los bostezos
                 if total_yawn > YAWN_ACTIVETE:
-                        aux_counter1 += 1
-                        #print("aca esta el conteo ", aux_counter)
+                        aux_counter_mouth += 1
                 else:
-                    if aux_counter1 >= NUM_FRAME1:
-                        aux_counter1 = 0
+                    if aux_counter_mouth >= NUM_FRAME_YAWN:
+                        aux_counter_mouth = 0
                         yawns += 1
+                    else:
+                        aux_counter_mouth = 0
                 # este if servira para los microsueños
                 if total_eye < CLOSED_EYE:
-                        aux_counter2 += 1
-                        #print("Ojo cerrado")
-                        #print(aux_counter)
+                        aux_counter_eye += 1
                 else:
-                    if aux_counter2 >= NUM_FRAME1:
-                        aux_counter2 = 0
+                    if aux_counter_eye >= NUM_FRAME_CLOSED:
+                        aux_counter_eye = 0
                         shortBlinks += 1
-                        #print("conteo: ", blink_counter)
-
+                    else: 
+                        aux_counter_eye = 0
                 # almacenar los datos
                 pts_mouth.append(total_yawn) 
                 pts_mouthImg.append(total_yawn)
@@ -197,7 +251,7 @@ try:
                 cv2.putText(frame, "Parpadeos Largos: "+ str(longBlinks), (5, screenHeight - 95), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
                 cv2.putText(frame, "Parpadeos Cortos: "+ str(shortBlinks), (5, screenHeight - 75), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
                 cv2.putText(frame, "Bostezos: "+ str(yawns), (5, screenHeight - 55), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
-                cv2.putText(frame, "Cabeceos: "+ str(cabeceo), (5, screenHeight - 35), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
+                cv2.putText(frame, "Cabeceos: "+ str(nodding_off), (5, screenHeight - 35), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
                 cv2.putText(frame, "Frotaciones de ojos: "+ str(rubs), (5, screenHeight - 15), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
           
             # logica para poder cerrar lo que es el frame de la camara
@@ -228,5 +282,5 @@ finally:
     plt.close('all')
      # graficar y guardar la imagen final después de que el bucle ha terminado
     if name:
-        plotting_imgM(pts_mouthImg, name)
-        plotting_imgE(pts_eyesImg, name)
+        plotting_imgMouth(pts_mouthImg, name)
+        plotting_imgEyes(pts_eyesImg, name)
