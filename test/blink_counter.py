@@ -68,7 +68,6 @@ with mp_face_mesh.FaceMesh(
                 #print("ojo izquierdo ", left_eye, "ojo derecho ",right_eye)
 
                 total_eye = (right_eye + left_eye) / 2
-
                 print("El total es ", total_eye)
 
                 # aca esta lo del medio

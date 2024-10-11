@@ -11,7 +11,7 @@ from tools.drawing import drawing_triangle, plotting_imgMouth, plotting_imgEyes
 from function.mouthG import plotting_mouth
 from function.eyesG import plotting_eyes
 
-name = input("Ingrese su nombre: ")
+#name = input("Ingrese su nombre: ")
 
 # declaracion de variables para el dibujo de los 468 puntos
 mp_drawing = mp.solutions.drawing_utils
@@ -100,7 +100,7 @@ try:
             xInicio, YInicio = 0, int(screenHeight*0.85)
             XFin, YFin = int(screenWidth*0.20), screenHeight
         
-            # LOGICA PARA PODER REALIZAR EL FACE_MESH
+            # LOGICA PARA PODER REALIZAR EL FACE_MESH AND HOLISTIC
             # asignacion de colores
             frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # colores en formato rgb
             results = face_mesh.process(frame_rgb)
@@ -167,7 +167,7 @@ try:
                 # nose (0, 4), shoulderRight (1, 5)
                 # shoulderLeft (2, 6), shoulderCenter(3, 7)
                 coordinate_shoulder_nose = x_shoulder_nose + y_shoulder_nose
-                # print(coordinates_points)
+                #print(coordinates_points)
                 
                 # declaracion de puntos
                 point1 = (int(coordinate_shoulder_nose[0]), int(coordinate_shoulder_nose[4])) # nose
@@ -281,6 +281,6 @@ finally:
     cv2.destroyAllWindows()
     plt.close('all')
      # graficar y guardar la imagen final después de que el bucle ha terminado
-    if name:
-        plotting_imgMouth(pts_mouthImg, name)
-        plotting_imgEyes(pts_eyesImg, name)
+    #if name:
+     #   plotting_imgMouth(pts_mouthImg, name) 
+      # plotting_imgEyes(pts_eyesImg, name)
