@@ -8,23 +8,56 @@ mp_holistic = mp.solutions.holistic
 mp_drawing_styles = mp.solutions.drawing_styles
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
-index_left_eye = [145]
-index_right_eye = [374]
+index_left_eye = [33, 133, 145]
+index_right_eye = [262, 362, 374]
 index_hand = [8]
 x_points_eye = []
 y_points_eye = []
 x_points_hand = []
 y_points_hand = []
 
-rubbing = False
-rub_activate = 15
-rubs = 0
+rub_activate = 15 #pixeles minimos para activar la frotacion
+rubs = 0 #conteo de frotaciones
 
 #funcion para calcular la distancia entre los puntos de ojos y manos
 def calculate_distance(p1, p2):
     return np.sqrt((p2[0] - p1[0])**2 + (p2[1] - p1[1])**2)
 
-
+#funcion para verificar y aumentar frotaciones (para ahorrar como 140 lineas de codigo jsjsj)
+#parametros:
+    #boolean(ojo): true -> derecha, false -> izquierda
+    #boolean(mano): true -> derecha, false -> izquierda
+def rubs_controller(eye_right, hand_right):
+    tmp1=""
+    tmp2=""
+    
+    if hand_right:
+        tmp1 = results.right_hand_landmarks
+    else:
+        tmp1 = results.left_hand_landmarks
+        
+    if results.face_landmarks is not None and tmp1 is not None:
+        h, w, _ = frame.shape
+        if eye_right:
+            tmp2= index_right_eye
+        else: 
+            tmp2= index_left_eye
+        #obteniendo coordendas del ojo derecho/izquierdo
+        for index in tmp2:
+            x_eye = int(results.face_landmarks.landmark[index].x * w)
+            y_eye = int(results.face_landmarks.landmark[index].y * h)
+            
+        #obteniendo coordenadas de la mano derecha/izquierda
+        for index in index_hand:
+            x_hand = int(tmp1.landmark[index].x * w)
+            y_hand = int(tmp1.landmark[index].y * h)
+        
+        distance = calculate_distance((x_eye, y_eye), (x_hand, y_hand))
+            
+        if distance < rub_activate:
+            return True       
+        else:
+            return False
 
 with mp_holistic.Holistic(
     static_image_mode = False,
@@ -61,51 +94,12 @@ with mp_holistic.Holistic(
             mp_drawing.DrawingSpec(color=(144, 238, 144), thickness=1)
         )
         
-        #verificando ojo derecho y mano derecha
-        if results.face_landmarks is not None and results.left_hand_landmarks is not None:
-            h, w, _ = frame.shape
-            
-            #obteniendo coordendas del ojo izquierdo
-            for index in index_right_eye:
-                x_left_eye = int(results.face_landmarks.landmark[index].x * w)
-                y_left_eye = int(results.face_landmarks.landmark[index].y * h)
-            
-            #obteniendo coordenadas de la mano
-            for index in index_hand:
-                x_hand = int(results.left_hand_landmarks.landmark[index].x * w)
-                y_hand = int(results.left_hand_landmarks.landmark[index].y * h)
-            
-            distance = calculate_distance((x_left_eye, y_left_eye), (x_hand, y_hand))
-            
-            if distance < rub_activate:
-                rubbing = True
-                rubs+=1        
-            else:
-                rubbing=False
+        #llamando funcion para las frotaciones
+        rubs +=1 if rubs_controller(True, True) else False#ojo derecho, mano derecha
+        rubs +=1 if rubs_controller(True, False) else False#ojo derecho, mano izquierda
+        rubs +=1 if rubs_controller(False, True) else False#ojo izquierdo, mano derecha
+        rubs +=1 if rubs_controller(False, False) else False#ojo izquierdo, mano izquierda 
         
-        #verificando ojo izquierdo y mano izquierda
-        if results.face_landmarks is not None and results.right_hand_landmarks is not None:
-            h, w, _ = frame.shape
-            
-            #obteniendo las coordenadas del ojo derecho
-            for index in index_left_eye:  
-                x_right_eye = int(results.face_landmarks.landmark[index].x * w)
-                y_right_eye = int(results.face_landmarks.landmark[index].y * h) 
-    
-            #obteniendo las coordenadas de la mano
-            for index in index_hand:
-                x_hand = int(results.right_hand_landmarks.landmark[index].x * w)
-                y_hand = int(results.right_hand_landmarks.landmark[index].y * h)
-
-            # con las coordenadas obtenidas se calcula la distancia
-            distance = calculate_distance((x_right_eye, y_right_eye), (x_hand, y_hand))
-            
-            if distance < rub_activate:
-                rubbing = True
-                rubs+=1
-            else :
-                rubbing = False
-
         cv2.putText(frame, "Frotaciones: "+ str(rubs), (5, 25), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
                 
         cv2.imshow("Ojo Vigilante", frame)
@@ -118,4 +112,3 @@ with mp_holistic.Holistic(
 
 cap.release()
 cv2.destroyAllWindows()
-
