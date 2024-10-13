@@ -8,16 +8,17 @@ mp_holistic = mp.solutions.holistic
 mp_drawing_styles = mp.solutions.drawing_styles
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
-index_left_eye = [33, 133, 145]
-index_right_eye = [262, 362, 374]
+index_left_eye = [145]
+index_right_eye = [374]
 index_hand = [8]
 x_points_eye = []
 y_points_eye = []
 x_points_hand = []
 y_points_hand = []
 
-rub_activate = 15 #pixeles minimos para activar la frotacion
+rub_activate = 40 #pixeles minimos para activar la frotacion de ojos
 rubs = 0 #conteo de frotaciones
+rubbing = False #bandera para indicar si hay frotacion
 
 #funcion para calcular la distancia entre los puntos de ojos y manos
 def calculate_distance(p1, p2):
@@ -25,7 +26,7 @@ def calculate_distance(p1, p2):
 
 #funcion para verificar y aumentar frotaciones (para ahorrar como 140 lineas de codigo jsjsj)
 #parametros:
-    #boolean(ojo): true -> derecha, false -> izquierda
+    #boolean(ojo): true -> derecho, false -> izquierdo
     #boolean(mano): true -> derecha, false -> izquierda
 def rubs_controller(eye_right, hand_right):
     tmp1=""
@@ -52,6 +53,7 @@ def rubs_controller(eye_right, hand_right):
             x_hand = int(tmp1.landmark[index].x * w)
             y_hand = int(tmp1.landmark[index].y * h)
         
+        #calculando la distancia entre puntos
         distance = calculate_distance((x_eye, y_eye), (x_hand, y_hand))
             
         if distance < rub_activate:
@@ -94,12 +96,18 @@ with mp_holistic.Holistic(
             mp_drawing.DrawingSpec(color=(144, 238, 144), thickness=1)
         )
         
-        #llamando funcion para las frotaciones
-        rubs +=1 if rubs_controller(True, True) else False#ojo derecho, mano derecha
-        rubs +=1 if rubs_controller(True, False) else False#ojo derecho, mano izquierda
-        rubs +=1 if rubs_controller(False, True) else False#ojo izquierdo, mano derecha
-        rubs +=1 if rubs_controller(False, False) else False#ojo izquierdo, mano izquierda 
-        
+        #llamando a funcion que controla frotaciones con ojo izquierdo/derecho, mano izquierda/derecha
+        if (rubs_controller(True, True) or rubs_controller(True, False) or rubs_controller(False, False) or rubs_controller(False, True)):
+            #si no habia frotacion y se detecta que ya hay 
+            if not rubbing:
+                rubbing = True# se activa la bandera
+                print("activando frotacion")        
+        else:#cuando ya no se detecte la frotacion       
+            if rubbing:
+                rubbing = False#se desactiva la bandera
+                rubs += 1#y se incrementan las frotaciones, simulando el contacto prolongado
+                print("desactivando frotacion")
+                
         cv2.putText(frame, "Frotaciones: "+ str(rubs), (5, 25), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
                 
         cv2.imshow("Ojo Vigilante", frame)
