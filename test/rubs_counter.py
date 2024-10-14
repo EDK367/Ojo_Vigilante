@@ -8,15 +8,11 @@ mp_holistic = mp.solutions.holistic
 mp_drawing_styles = mp.solutions.drawing_styles
 cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
 
-index_left_eye = [145]
-index_right_eye = [374]
-index_hand = [8]
-x_points_eye = []
-y_points_eye = []
-x_points_hand = []
-y_points_hand = []
+index_left_eye = [33]
+index_right_eye = [263]
+index_hand = [10]
 
-rub_activate = 40 #pixeles minimos para activar la frotacion de ojos
+rub_activate = 110 #pixeles minimos para activar la frotacion de ojos
 rubs = 0 #conteo de frotaciones
 rubbing = False #bandera para indicar si hay frotacion
 
@@ -107,9 +103,9 @@ with mp_holistic.Holistic(
                 rubbing = False#se desactiva la bandera
                 rubs += 1#y se incrementan las frotaciones, simulando el contacto prolongado
                 print("desactivando frotacion")
+                print("frotacion +1")
                 
-        cv2.putText(frame, "Frotaciones: "+ str(rubs), (5, 25), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (255, 255, 0), 0, cv2.LINE_AA)
-                
+        cv2.putText(frame, "Frotaciones: "+ str(rubs), (5, 25), cv2.FONT_HERSHEY_COMPLEX_SMALL, 0.85, (0, 0, 0), 0, cv2.LINE_AA)
         cv2.imshow("Ojo Vigilante", frame)
         
         k = cv2.waitKey(1) & 0xFF
