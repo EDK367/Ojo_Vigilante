@@ -1,0 +1,20 @@
+import numpy as np
+
+# CLASE DESTINADA A REALIZAR CALCULOS NECESARIOS
+
+# funcion para calcular punto intermedio de ojos y boca
+def aspect_ratio(coordinates):
+    # estas coordenadas son los de la formula solo que con arrays
+    d_A = np.linalg.norm(np.array(coordinates[1]) - np.array(coordinates[5]))
+    d_B = np.linalg.norm(np.array(coordinates[2]) - np.array(coordinates[4]))
+    d_C = np.linalg.norm(np.array(coordinates[0]) - np.array(coordinates[3]))
+
+    return (d_A + d_B) / (2 * d_C)
+
+# funcion para calcular promedio de dos puntos
+def average(x, y):
+    return (x + y) / 2
+
+# funcion para calular la distancia
+def calculate_distance(point1, point2):
+    return np.sqrt((point2[0] - point1[0])**2 + (point2[1]- point1[1])**2)
