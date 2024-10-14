@@ -10,7 +10,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 
 # funcion para dibujar holistic
-def draw_landmarks_holistic(self, frame, results_holistic, mp_drawing, mp_holistic):
+def draw_landmarks_holistic(self, frame, results_holistic, mp_drawing, mp_drawing_styles, mp_holistic):
     # obtencion del tamaño
     screenWidth, screenHeight, _ = frame.shape
     # rostro
@@ -24,15 +24,15 @@ def draw_landmarks_holistic(self, frame, results_holistic, mp_drawing, mp_holist
     if results_holistic.left_hand_landmarks:
         mp_drawing.draw_landmarks(
             frame, results_holistic.left_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
-            mp_drawing.DrawingSpec(color = (255, 255, 0), thickness = 2, circle_radius = 1),
-            mp_drawing.DrawingSpec(color = (255, 0, 0), thickness = 2)
+            mp_drawing_styles.get_default_hand_landmarks_style(),
+            mp_drawing_styles.get_default_hand_connections_style()
         )
     # mano derecha
     if results_holistic.right_hand_landmarks:
         mp_drawing.draw_landmarks(
             frame, results_holistic.right_hand_landmarks, mp_holistic.HAND_CONNECTIONS,
-            mp_drawing.DrawingSpec(color = (0, 255, 0), thickness = 2, circle_radius = 1),
-            mp_drawing.DrawingSpec(color = (57, 143, 0), thickness = 2)
+            mp_drawing_styles.get_default_hand_landmarks_style(),
+            mp_drawing_styles.get_default_hand_connections_style()
         )
     # postura
     if results_holistic.pose_landmarks:

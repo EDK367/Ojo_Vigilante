@@ -1,19 +1,24 @@
 # importaciones necesarias para funcionamiento del softaware
 import cv2
 import mediapipe as mp
+import time
 from kivy.app import App
+from kivy.uix.screenmanager import Screen, ScreenManager
 from kivy.graphics import Color, Rectangle
 from kivy.clock import Clock
 from kivy.uix.widget import Widget
 from kivy.uix.label import Label
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
+from kivy.uix.button import Button
+from kivy.uix.popup import Popup
 from function.function_points import aspect_ratio, average, calculate_distance
 from tools.drawing import drawing_line, drawing_triangle
 from tools.draw_landmarks import draw_landmarks_holistic, draw_landmarks_face_mesh
-
+from config.config_landmarks import NewFrame
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
+mp_drawing_styles = mp.solutions.drawing_styles # dibujo por default
 mp_holistic = mp.solutions.holistic # holistic
 mp_face_mesh = mp.solutions.face_mesh # face
 
@@ -24,16 +29,22 @@ index_mouth = [61, 37, 267, 291, 314, 84]
 index_shoulder = [11, 12]
 index_shoulder_and_nose = [0, 11, 12]
 
+index_point_left_eye = [33]
+index_point_right_eye = [263]
+index_hand = [10]
 # declaracion de control de datos
 YAWN_ACTIVETE = 0.60
 NUM_FRAME_YAWN = 30
 
-CLOSED_EYE = 0.20
+CLOSED_EYE = 0.17
 NUM_FRAME_CLOSED = 5
 
-DOZING_OFF = 60
+DOZING_OFF = 70
 NUM_FRAME_DOZZING = 2
 
+RUB_ACTIVATE = 90
+NUM_FRAME_RUBS = 10
+YAWN_HAND_ACTIVATE = 100
 # variables auxilales de control de datos
 line_mouth = [] # boca
 line_eye = [] # ojos
@@ -55,6 +66,7 @@ class VideoWidget(Widget):
         )
         self.texture = None # dibujo del frame
         self.frame_count = 0 # control del frame
+        self.last_rub_time = time.time()
         # conteo 
         self.long_blinks = 0 # parpadeos largos
         self.short_blinks = 0 # parpadeos cortos
@@ -62,16 +74,17 @@ class VideoWidget(Widget):
         self.nodding_off = 0 # cabeceos
         self.rubs = 0 # frotaciones de ojos
         # controlador de conteo
-        self.long_blinks_label = Label(text="Parpadeos largos: 0", font_size='10sp', color=(1, 1, 1, 1))
-        self.short_blinks_label = Label(text="Parpadeos Cortos: 0", font_size='10sp', color=(1, 1, 1, 1))
-        self.yawns_label = Label(text="Bostezos: 0", font_size='10sp', color=(1, 1, 1, 1))
-        self.nodding_off_label = Label(text="Cabeceos: 0", font_size='10sp', color=(1, 1, 1, 1))
-        self.rubs_label = Label(text="Frotaciones de Ojos: 0", font_size='10sp', color=(1, 1, 1, 1))
+        self.long_blinks_label = Label(text="Parpadeos largos: 0", font_size='15sp', color=(1, 1, 1, 1))
+        self.short_blinks_label = Label(text="Parpadeos Cortos: 0", font_size='15sp', color=(1, 1, 1, 1))
+        self.yawns_label = Label(text="Bostezos: 0", font_size='15sp', color=(1, 1, 1, 1))
+        self.nodding_off_label = Label(text="Cabeceos: 0", font_size='15sp', color=(1, 1, 1, 1))
+        self.rubs_label = Label(text="Frotaciones de Ojos: 0", font_size='15sp', color=(1, 1, 1, 1))
         
         # declaración de variables auxiliares como atributos de la clase
         self.aux_counter_mouth = 0
         self.aux_counter_eye = 0
         self.aux_counter_dozzing = 0
+        self.aux_counter_rubs = 0
         
         # control de frame
         Clock.schedule_interval(self.update, 1.0 / 30.0)
@@ -85,16 +98,22 @@ class VideoWidget(Widget):
             return
         # control de frame
         frame = cv2.flip(frame, 1) # espejo en horizontal
-        frame = cv2.flip(frame, 0) # espejo en vertical
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # color
         results_holistic = self.holistic.process(frame_rgb) # cuerpo, cara, manos
         results_face_mesh = self.face_mesh.process(frame_rgb) # cara
 
         # dibujo de landmarks
-        draw_landmarks_holistic(self, frame, results_holistic, mp_drawing, mp_holistic)
+        draw_landmarks_holistic(self, frame, results_holistic, mp_drawing, mp_drawing_styles, mp_holistic)
         draw_landmarks_face_mesh(self, frame, results_face_mesh, mp_drawing, mp_face_mesh)
+        # funciones de conteo
         self.dozing_off_update(frame, results_holistic)
-        self.yawn_update(frame, results_face_mesh)
+        self.eye_blinks_update(frame, results_face_mesh)
+        self.mouth_yawn_update(frame, results_face_mesh)
+        # funcion para detectar la frotacion
+        self.hand_rubs_update(frame, results_holistic, True, True)
+        self.hand_rubs_update(frame, results_holistic, True, False)
+        self.hand_rubs_update(frame, results_holistic, False, False)
+        self.hand_rubs_update(frame, results_holistic, False, True)
         # conversion del frame a textura
         self.texture = self._create_texture(frame)
         self.on_draw()  # actualizacion con el nuevo frame
@@ -106,6 +125,7 @@ class VideoWidget(Widget):
         self.rubs_label.text = f"Frotaciones de Ojos: {(self.rubs)}"
         
         self.frame_count += 1
+        
         
     # logica para los cabeceos
     def dozing_off_update(self, frame, results_holistic):
@@ -138,7 +158,8 @@ class VideoWidget(Widget):
             point1 = (int(coordinate_shoulder_nose[0]), int(coordinate_shoulder_nose[4])) # nose
             point2 = (int(coordinate_shoulder_nose[1]), int(coordinate_shoulder_nose[5])) # shoulder right
             point3 = (int(coordinate_shoulder_nose[2]), int(coordinate_shoulder_nose[6])) # shoulder left
-            point_center = (int(coordinate_shoulder_nose[3]), int(coordinate_shoulder_nose[7])) # shoulder center                distance_shoulder_nose = calculate_distance(point1, point_center)
+            point_center = (int(coordinate_shoulder_nose[3]), int(coordinate_shoulder_nose[7])) 
+            # shoulder center distance_shoulder_nose = calculate_distance(point1, point_center)
             distance_shoulder_nose = calculate_distance(point1, point_center)
             drawing_triangle(frame, point1, point2, point3, point_center)
             # este if servira para los cabeceos
@@ -152,25 +173,53 @@ class VideoWidget(Widget):
                     self.aux_counter_dozzing = 0
     
     # logica para los parpadeos
+    def eye_blinks_update(self, frame, results_face_mesh):  
+        screenWidth, screenHeight= frame.shape[1], frame.shape[0]
+        if results_face_mesh.multi_face_landmarks is not None:
+            # variables auxiliares
+            coordinate_right_eye = []
+            coordinate_left_eye = []
+            # for para los puntos de los ojos
+            for face_landmarks in results_face_mesh.multi_face_landmarks:
+                for index in index_left_eye:
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
+                    coordinate_left_eye.append([x,y])
+                    cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
+                    cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
+                for index in index_right_eye:
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
+                    coordinate_right_eye.append([x,y])
+                    cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
+                    cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
+            left_eye = aspect_ratio(coordinate_left_eye)
+            right_eye = aspect_ratio(coordinate_right_eye)
+            total_eye = (right_eye + left_eye) / 2
+            # if para control de sueño
+            if total_eye < CLOSED_EYE:
+                self.aux_counter_eye += 1
+            else:
+                if  self.aux_counter_eye >= NUM_FRAME_CLOSED:
+                    self.aux_counter_eye = 0
+                    self.short_blinks += 1
+                else: 
+                    self.aux_counter_eye = 0        
     
     # logica para los bostezos normales
-    def yawn_update(self, frame, results_face_mesh):
-        screenWidth, screenHeight= frame.shape[1], frame.shape[0]
+    def mouth_yawn_update(self, frame, results_face_mesh):
+        screenWidth, screenHeight = frame.shape[1], frame.shape[0]
         # variables auxiliares
         if results_face_mesh.multi_face_landmarks is not None:
             cordinate_yawn = []
             for face_landmarks in results_face_mesh.multi_face_landmarks:
-                mp_drawing.draw_landmarks(frame, face_landmarks,
-                    mp_face_mesh.FACEMESH_CONTOURS,
-                    mp_drawing.DrawingSpec(color = (0, 128, 0), thickness = 1, circle_radius = 1), # landmarks
-                    mp_drawing.DrawingSpec(color = (255, 255, 255), thickness = 1) # circle
-                ) 
-            for face_landmarks in results_face_mesh.multi_face_landmarks:
+                # for para los puntos de la boca
                 for index in index_mouth:
                     x = int(face_landmarks.landmark[index].x * screenWidth)
                     y = int(face_landmarks.landmark[index].y * screenHeight)
                     cordinate_yawn.append([x,y])
-                    cv2.circle(frame, (x, y), 2, (255, 0, 255), 1)
+                    cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
+                    cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
             total_yawn = aspect_ratio(cordinate_yawn)
             # este if servira para los bostezos
             if total_yawn > YAWN_ACTIVETE:
@@ -182,9 +231,46 @@ class VideoWidget(Widget):
                 else:
                     self.aux_counter_mouth = 0
 
+    # logica de frotacion de ojo y posibles bostezos
+    def hand_rubs_update(self, frame, results_holistic, eye_right, hand_right):
+        screenWidth, screenHeight = frame.shape[1], frame.shape[0]
+        # variables auxiliares
+        RUB_ACTIVATE_TIME = 30
+        tmp1=""
+        tmp2=""
+        if hand_right:
+            tmp1 = results_holistic.right_hand_landmarks
+        else:
+            tmp1 = results_holistic.left_hand_landmarks
+        if results_holistic.face_landmarks is not None and tmp1 is not None:
+            if eye_right:
+                tmp2= index_right_eye
+            else: 
+                tmp2= index_left_eye
+            #  obteniendo coordendas del ojo derecho/izquierdo
+            for index in tmp2:
+                x_eye = int(results_holistic.face_landmarks.landmark[index].x * screenWidth)
+                y_eye = int(results_holistic.face_landmarks.landmark[index].y * screenHeight)
+            
+            #obteniendo coordenadas de la mano derecha/izquierda
+            for index in index_hand:
+                x_hand = int(tmp1.landmark[index].x * screenWidth)
+                y_hand = int(tmp1.landmark[index].y * screenHeight)
+            drawing_line((x_eye, y_eye), (x_hand, y_hand),frame)
+            distance = calculate_distance((x_eye, y_eye), (x_hand, y_hand))
+            if distance < RUB_ACTIVATE:
+                self.aux_counter_rubs += 1
+            else:
+                if self.aux_counter_rubs > NUM_FRAME_RUBS:
+                    self.aux_counter_rubs = 0
+                    self.rubs += 1
+                else:
+                    self.aux_counter_rubs = 0               
+
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        frame = frame[::-1, :, :]
         if self.texture is None:
             self.texture = self._create_texture_from_frame(frame)
         else:
@@ -206,7 +292,7 @@ class VideoWidget(Widget):
 
     def stop(self):
         self.capture.release()
-        self.holistic.close()
+        #self.holistic.close()
 
 # creacion de la app 
 class MainApp(App):
@@ -214,6 +300,9 @@ class MainApp(App):
         # contenedor
         self.title = "Ojo Vigilante"
         self.icon = "home\images\logo.jpeg"
+        
+        screen_manager = ScreenManager()
+        main_screen = Screen(name = 'main')
         layout = BoxLayout(orientation = 'vertical')
         self.video_widget = VideoWidget()
         # declaracion y uso de los layout
@@ -223,11 +312,51 @@ class MainApp(App):
         counter_layout.add_widget(self.video_widget.yawns_label)
         counter_layout.add_widget(self.video_widget.nodding_off_label)
         counter_layout.add_widget(self.video_widget.rubs_label)
+        settings_landmarks = Button(text="Ajustes") 
+        settings_landmarks.bind(on_release = self.show_confirmation_popup)
+        counter_layout.add_widget(settings_landmarks)
         
         layout.add_widget(counter_layout)
         layout.add_widget(self.video_widget)
-        return layout
+        
+        main_screen.add_widget(layout)
+        screen_manager.add_widget(main_screen)
+        
+        settings_screen = NewFrame(name = 'landmarks_config')
+        screen_manager.add_widget(settings_screen)
+        
+        # fuarda el screenManager en el programa
+        self.screen_manager = screen_manager 
+        return screen_manager
     
+    # componente de kivy para realizar la configuracion
+    def show_confirmation_popup(self, instance):
+        box = BoxLayout(orientation='vertical', padding=5)
+        box.add_widget(Label(text="¿Desea Personalizar los Landmarks?"))
+
+        btn_box = BoxLayout(padding=5, spacing=10, size_hint=(1, 0.3)) 
+        btn_yes = Button(text="Si", size_hint=(0.5, 1), font_size='14sp')  
+        btn_no = Button(text="No", size_hint=(0.5, 1), font_size='14sp')  
+
+        btn_yes.bind(on_release=lambda x: self.confirm_action(popup, "Si"))
+        btn_no.bind(on_release=lambda x: self.confirm_action(popup, "No"))
+
+        btn_box.add_widget(btn_no)
+        btn_box.add_widget(btn_yes)
+        box.add_widget(btn_box)
+
+        popup = Popup(title='Confirmación', content=box, size_hint=(0.5, 0.5))
+        popup.open()
+
+    # componente de kivy para realizar la accion
+    def confirm_action(self, popup, action):
+        print(f"Opción '{action}' seleccionada")
+        if action == "Si":
+            self.screen_manager.current = 'landmarks_config'
+            popup.dismiss()
+        else: 
+            popup.dismiss()
+        
     def on_stop(self):
         self.video_widget.stop()
 
