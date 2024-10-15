@@ -1,7 +1,6 @@
 # importaciones necesarias para funcionamiento del softaware
 import cv2
 import mediapipe as mp
-import time
 from kivy.app import App
 from kivy.uix.screenmanager import Screen, ScreenManager
 from kivy.graphics import Color, Rectangle
@@ -34,7 +33,7 @@ index_point_right_eye = [263]
 index_hand = [10]
 # declaracion de control de datos
 YAWN_ACTIVETE = 0.60
-NUM_FRAME_YAWN = 30
+NUM_FRAME_YAWN = 25
 
 CLOSED_EYE = 0.17
 NUM_FRAME_CLOSED = 5
@@ -61,12 +60,11 @@ class VideoWidget(Widget):
         self.face_mesh = mp_face_mesh.FaceMesh(static_image_mode = False, 
             max_num_faces = 1, 
             refine_landmarks=True, 
-            min_detection_confidence=0.5,
-            min_tracking_confidence=0.5      
+            min_detection_confidence=0.7,
+            min_tracking_confidence=0.8      
         )
         self.texture = None # dibujo del frame
         self.frame_count = 0 # control del frame
-        self.last_rub_time = time.time()
         # conteo 
         self.long_blinks = 0 # parpadeos largos
         self.short_blinks = 0 # parpadeos cortos
@@ -87,7 +85,7 @@ class VideoWidget(Widget):
         self.aux_counter_rubs = 0
         
         # control de frame
-        Clock.schedule_interval(self.update, 1.0 / 30.0)
+        Clock.schedule_interval(self.update, 1.0 / 60.0)
         
     # funcion de actualizacion de frame 
     def update(self, dt):  
@@ -325,13 +323,13 @@ class MainApp(App):
         settings_screen = NewFrame(name = 'landmarks_config')
         screen_manager.add_widget(settings_screen)
         
-        # fuarda el screenManager en el programa
+        # guarda el screenManager en el programa
         self.screen_manager = screen_manager 
         return screen_manager
     
     # componente de kivy para realizar la configuracion
     def show_confirmation_popup(self, instance):
-        box = BoxLayout(orientation='vertical', padding=5)
+        box = BoxLayout(orientation = 'vertical', padding = 5)
         box.add_widget(Label(text="¿Desea Personalizar los Landmarks?"))
 
         btn_box = BoxLayout(padding=5, spacing=10, size_hint=(1, 0.3)) 
