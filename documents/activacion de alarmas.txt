@@ -15,13 +15,22 @@ Niveles de alerta disponibles:
 - Nivel 4 (roja): Activa medidas de alerta 3 y envia la ubicación del celular al mismo numero.
 
 Como se activan las alarmas:
-- Nivel 1 (verde): parpadeos frecuentes (mínimo 5 en un rango de 10 segs)
-                   bostezos ocasionales (mínimo 2 bostezos en un rango de 30 segs)
+- Nivel 1 (verde): parpadeos (15 en un rango de 30 segs)
+                   bostezos (2 bostezos en un rango de 30 segs)
 
-- Nivel 2 (amarilla): microsueños (cuando un parpadeo dura mas de 3 segs)
-		      		  frotaciones de ojos (mínimo 3 veces en un rango de 60 segs)
+- Nivel 2 (amarilla): frotaciones (3 veces en un rango de 30 segs)
+					  bostezos (3 bostezos en un rango de 30 segs)
 			
-- Nivel 3 (naranja): microsueños frecuentes (cuando hayan mínimo 3 en un rango de 30 segs)
-		             frotaciones frecuentes (mínimo 5 en un rango de 45 segs)
+- Nivel 3 (naranja): frotaciones (5 en un rango de 30 segs)
+					 bostezos (6 bostezos en un rango de 30 segs)
+					 cabeceos (4 en un rango de 30 segs)
 
-- Nivel 4 (roja): microsueño largo (cuando un parpadeo dure minimo 5 segs)
+- Nivel 4 (roja): microsueño largo (cuando haya un microsueño)
+
+Con funcionan las alarmas:
+	-Se iniciara un contador de 30 segundos, al finalizar el contador se evaluaran los resultados de los contadores auxiliares,
+	 si alguna de las condiciones se cumple, se activara la alerta correspondiente.
+
+	-Si no se activa cualquiera de las alertas, se reinician los contadores auxiliares y el contador de 30 segundos se vuelve a iniciar.
+
+	-Si se activa cualquiera de las alertas, se reinician los contadoes, el contador de 30 segundos y se espera una confirmacion para seguir con el conteo.
