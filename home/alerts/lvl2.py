@@ -1,17 +1,24 @@
-# importando libreria para reproducir archivos de audio
 import pygame as pg
+import os
+import time
 
-# ubicacion del audio de la alerta
-alert_sound = "//sounds"
+pg.mixer.init()
+
+alert_sound = r"sounds\sounds_alert_sound.mp3"
 
 def alert_lvl_two(active):
     if active:
-        try:
-            pg.mixer.music.load(alert_sound)
-            pg.mixer.music.set_volume(1)
-            pg.mixer.music.play()
-            
-        except Exception as e:
-            print("404 - No se encontro el audio")
+        if os.path.exists(alert_sound):  
+            try:
+                pg.mixer.music.load(alert_sound)
+                pg.mixer.music.set_volume(1)  
+                pg.mixer.music.play()
+                print("Reproduciendo audio...")
+
+                while pg.mixer.music.get_busy(): 
+                    time.sleep(1)
+
+            except Exception as e:
+                print(f"Error al reproducir el sonido: {e}")
         
-        #activar vibracion del celular
+alert_lvl_two(True)

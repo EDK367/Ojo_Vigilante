@@ -1,6 +1,8 @@
 # importaciones necesarias para funcionamiento del softaware
 import cv2
 import mediapipe as mp
+import configparser
+import time
 from kivy.app import App
 from kivy.uix.screenmanager import Screen, ScreenManager
 from kivy.graphics import Color, Rectangle
@@ -15,11 +17,21 @@ from function.function_points import aspect_ratio, average, calculate_distance
 from tools.drawing import drawing_line, drawing_triangle
 from tools.draw_landmarks import draw_landmarks_holistic, draw_landmarks_face_mesh
 from config.config_landmarks import NewFrame
+#from function.function_points import
+
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
 mp_drawing_styles = mp.solutions.drawing_styles # dibujo por default
 mp_holistic = mp.solutions.holistic # holistic
 mp_face_mesh = mp.solutions.face_mesh # face
+
+# funcion encargada de cargar las constantes
+def load_constants_from_config(file_path):
+    config = configparser.ConfigParser()
+    config.read(file_path)
+    return config['Constants']
+
+constants = load_constants_from_config("home\config\config.ini")
 
 # declaracion de indices
 index_left_eye = [33, 160, 158, 133, 153, 144]
@@ -31,19 +43,21 @@ index_shoulder_and_nose = [0, 11, 12]
 index_point_left_eye = [33]
 index_point_right_eye = [263]
 index_hand = [10]
-# declaracion de control de datos
-YAWN_ACTIVETE = 0.60
-NUM_FRAME_YAWN = 25
 
-CLOSED_EYE = 0.17
+# declaracion de control de datos
+YAWN_ACTIVETE = float(constants['mouth_constants'])
+NUM_FRAME_YAWN = 20
+
+CLOSED_EYE = float(constants['eye_constats'])
 NUM_FRAME_CLOSED = 5
 
-DOZING_OFF = 70
+DOZING_OFF = 80
 NUM_FRAME_DOZZING = 2
 
 RUB_ACTIVATE = 90
 NUM_FRAME_RUBS = 10
 YAWN_HAND_ACTIVATE = 100
+
 # variables auxilales de control de datos
 line_mouth = [] # boca
 line_eye = [] # ojos
@@ -63,6 +77,7 @@ class VideoWidget(Widget):
             min_detection_confidence=0.7,
             min_tracking_confidence=0.8      
         )
+        # configuracion
         self.texture = None # dibujo del frame
         self.frame_count = 0 # control del frame
         # conteo 
@@ -103,6 +118,7 @@ class VideoWidget(Widget):
         # dibujo de landmarks
         draw_landmarks_holistic(self, frame, results_holistic, mp_drawing, mp_drawing_styles, mp_holistic)
         draw_landmarks_face_mesh(self, frame, results_face_mesh, mp_drawing, mp_face_mesh)
+        
         # funciones de conteo
         self.dozing_off_update(frame, results_holistic)
         self.eye_blinks_update(frame, results_face_mesh)
@@ -112,6 +128,9 @@ class VideoWidget(Widget):
         self.hand_rubs_update(frame, results_holistic, True, False)
         self.hand_rubs_update(frame, results_holistic, False, False)
         self.hand_rubs_update(frame, results_holistic, False, True)
+        
+        # llamada de alertas
+        
         # conversion del frame a textura
         self.texture = self._create_texture(frame)
         self.on_draw()  # actualizacion con el nuevo frame
@@ -265,6 +284,10 @@ class VideoWidget(Widget):
                 else:
                     self.aux_counter_rubs = 0               
 
+    # funciones
+
+
+
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -351,6 +374,7 @@ class MainApp(App):
         print(f"Opción '{action}' seleccionada")
         if action == "Si":
             self.screen_manager.current = 'landmarks_config'
+            NewFrame.is_active = True
             popup.dismiss()
         else: 
             popup.dismiss()

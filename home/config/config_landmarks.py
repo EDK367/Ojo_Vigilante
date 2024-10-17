@@ -1,5 +1,8 @@
 import cv2
 import mediapipe as mp
+import time
+import numpy as np
+from math import acos, degrees
 import kivy
 kivy.require('2.3.0')
 from kivy.uix.screenmanager import Screen
@@ -10,17 +13,34 @@ from kivy.uix.button import Button
 from kivy.uix.popup import Popup
 from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
-from kivy.graphics.texture import Texture
+from function.function_points import palm_centroid
 
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
 mp_drawing_styles = mp.solutions.drawing_styles # dibujo por default
 mp_holistic = mp.solutions.holistic # holistic
 mp_face_mesh = mp.solutions.face_mesh # face
+mp_hands = mp.solutions.hands # hand
+
+# declaracion de indices
+index_left_eye = [33, 160, 158, 133, 153, 144]
+index_right_eye = [362, 385, 387, 263, 373, 380]
+index_mouth = [61, 37, 267, 291, 314, 84]
+
+# declaracion de puntos de la mano
+thumb_points = [1, 2, 4]
+palm_points = [0, 1, 2, 5, 9, 13, 17]
+fingertips_points = [8, 12, 16, 20]
+finger_base = [6, 10, 14, 18]
+
+# suavizado de conteo
+fingers_history = []
 
 # clase para NewFrame
 class NewFrame(Screen):
     # funcion de ejecucion
+    # bandera para controlar el estado del frame
+    is_active = False
     def __init__(self, **kwargs):
         super(NewFrame, self).__init__(**kwargs)
         self.capture = cv2.VideoCapture(0, cv2.CAP_DSHOW) # captura de camara con cv2 
@@ -29,16 +49,33 @@ class NewFrame(Screen):
         self.face_mesh = mp_face_mesh.FaceMesh(static_image_mode=False, 
             max_num_faces=1, 
             refine_landmarks=True, 
+            min_detection_confidence=0.9,
+            min_tracking_confidence=0.9)
+        # declaracion y configuracion de hand
+        self.hand = mp_hands.Hands(model_complexity=1,
+            max_num_hands=2, 
             min_detection_confidence=0.7,
-            min_tracking_confidence=0.8)
+            min_tracking_confidence=0.7
+        )
         # variables
         self.eyes = 0
         self.mouth = 0
+        self.counter_smoothed = "_"
+        self.finger_activete_one = False
+        self.timer_start = False
         # declaracion del layout
         layout = BoxLayout(orientation='vertical')
+        # se declara un GridLayout para ver la opcion seleccionada y la metemos al layout
+        option_layout = GridLayout(cols=6, size_hint=(1, 0.1))
+        self.counter_option_label = Label(text=f"Opción: 0", font_size='20sp', color=(1, 1, 1, 1))
+        self.time_label = Label(text=f"Tiempo: 0", font_size='20sp', color=(1, 1, 1, 1))
+        option_layout.add_widget(self.counter_option_label)
+        layout.add_widget(option_layout)
+        
         # declaramos camara y la metemos en el layout
         self.video_widget = BoxLayout()
         layout.add_widget(self.video_widget)
+        
         # declaramos un GridLayout para la informacion y los botones
         config_layout = GridLayout(cols=6, size_hint=(1, 0.2))
         self.config_eyes = Label(text="Ojos: 0", font_size='15sp', color=(1, 1, 1, 1))
@@ -53,30 +90,142 @@ class NewFrame(Screen):
         config_layout.add_widget(self.config_mouth)
         config_layout.add_widget(info_button)
         config_layout.add_widget(confirm_button)
-
+        
         self.texture = None  
         self.frame_count = 0  
+        # variables auxilales de control de datos
+        self.points_mouth = [] # boca
+        self.points_eye = [] # ojos
+
         layout.add_widget(config_layout)
         self.add_widget(layout)  
         Clock.schedule_interval(self.update, 1.0 / 60.0)
 
           
-    
+    # logica de actualizacion del frame
     def update(self, dt):
+        # if para verificar si la bandera esta activa
+        if not NewFrame.is_active:
+            return
+        
         ret, frame = self.capture.read()
         if not ret:
             return
         
-        frame = cv2.flip(frame, 1)  
-        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)  
-        results_holistic = self.holistic.process(frame_rgb)  
-        results_face_mesh = self.face_mesh.process(frame_rgb)  
+        frame = cv2.flip(frame, 1) # espejo en horizontal
+        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # color
+        results_holistic = self.holistic.process(frame_rgb) # cuerpo, cara, manos
+        results_face_mesh = self.face_mesh.process(frame_rgb) # cara
+        results_hands = self.hand.process(frame_rgb)
+        
+        if self.finger_activete_one:
+            print("opcion activar")
+        else:
+            # funcion para opcion de configuracion
+            self.hand_counter_option(frame, results_hands)
         
         self.texture = self._create_texture(frame)
         self.on_draw() 
+        
+        self.counter_option_label.text = f"Opción: {(self.counter_smoothed)}"
         self.frame_count += 1
 
+    # logica para la comprobacion de datos
+    def hand_counter_option(self, frame, results_hands):
+        screenWidth, screenHeight= frame.shape[1], frame.shape[0]
+        total_fingers = 0  
+        if results_hands.multi_hand_landmarks:
+            for hand_landmarks in results_hands.multi_hand_landmarks:
+                cordinates_thumb = []
+                cordinates_palm = []
+                cordinates_ft = []
+                cordinates_fb = []
+                # coordenadas del pulgar
+                for index in thumb_points:
+                    x = int(hand_landmarks.landmark[index].x * screenWidth)
+                    y = int(hand_landmarks.landmark[index].y * screenHeight)
+                    cordinates_thumb.append([x, y])
+                
+                # coordenadas de la palma
+                for index in palm_points:
+                    x = int(hand_landmarks.landmark[index].x * screenWidth)
+                    y = int(hand_landmarks.landmark[index].y * screenHeight)
+                    cordinates_palm.append([x, y])
+                
+                # coordenadas de las puntas de los dedos
+                for index in fingertips_points:
+                    x = int(hand_landmarks.landmark[index].x * screenWidth)
+                    y = int(hand_landmarks.landmark[index].y * screenHeight)
+                    cordinates_ft.append([x, y])
+                
+                # coordenadas de la base de los dedos
+                for index in finger_base:
+                    x = int(hand_landmarks.landmark[index].x * screenWidth)
+                    y = int(hand_landmarks.landmark[index].y * screenHeight)
+                    cordinates_fb.append([x, y])
+                    
+                # si el pulgar esta levantado
+                if len(cordinates_thumb) == len(thumb_points):
+                    p1 = np.array(cordinates_thumb[0])
+                    p2 = np.array(cordinates_thumb[1])
+                    p3 = np.array(cordinates_thumb[2])
 
+                    l1 = np.linalg.norm(p2 - p3)
+                    l2 = np.linalg.norm(p1 - p3)
+                    l3 = np.linalg.norm(p1 - p2)
+
+                    value = (l1**2 + l3**2 - l2**2) / (2 * l1 * l3)
+                    value = min(1, max(-1, value))
+
+                    angle = degrees(acos(value))
+                    pulgar = angle > 140
+
+                # si los otros dedos estan levantados
+                nx, ny = palm_centroid(cordinates_palm)
+                cv2.circle(frame, (nx, ny), 3, (0, 255, 0), 5)
+                cordinates_centroid = np.array([nx, ny])
+                cordinates_ft = np.array(cordinates_ft)
+                cordinates_fb = np.array(cordinates_fb)
+                
+                if len(cordinates_ft) == 4:
+                    d_centroid_ft = np.linalg.norm(cordinates_centroid - cordinates_ft, axis=1)
+
+                if len(cordinates_fb) == 4:
+                    d_centroid_fb = np.linalg.norm(cordinates_centroid - cordinates_fb, axis=1)
+                    dif = d_centroid_ft - d_centroid_fb
+                    fingers = dif > 0
+                    fingers = np.append(pulgar, fingers)
+                    total_fingers += np.count_nonzero(fingers == True)  # sumar dedos detectados para esta mano
+
+                # dibujo
+                mp_drawing.draw_landmarks(
+                    frame,
+                    hand_landmarks,
+                    mp_hands.HAND_CONNECTIONS,
+                    mp_drawing_styles.get_default_hand_landmarks_style(),
+                    mp_drawing_styles.get_default_hand_connections_style()
+                )
+                # suavizado
+            fingers_history.append(total_fingers)
+            if len(fingers_history) > 5:
+                fingers_history.pop(0)
+            self.counter_smoothed = str(int(np.median(fingers_history)))
+            
+            # cronometro para configurar boca
+            if total_fingers == 1:                
+                if not self.timer_start:                    
+                    self.timer_start = True
+                    Clock.schedule_once(self.activete_config, 3) 
+            else:
+                self.timer_start = False   
+                
+        else: 
+            self.counter_smoothed = 0
+
+    # activacion de la opcion 1
+    def activete_config(self, dt):
+        if self.timer_start:
+            self.finger_activete_one = True
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -107,10 +256,12 @@ class NewFrame(Screen):
     # funciones de los botones
     # cancelar
     def go_back(self, instance):
+        NewFrame.is_active = False
         self.manager.current = 'main'  
     
     # informacion de configuracion
     def go_info(self, instance):
+        NewFrame.is_active = True
         box = BoxLayout(orientation = 'vertical', padding = 3)
         box.add_widget(Label(text = "Informacion de medidas"))
         box.add_widget(Label(text = "Levante un dedo para configurar los ojos"))

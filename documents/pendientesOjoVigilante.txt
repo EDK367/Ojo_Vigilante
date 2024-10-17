@@ -1,8 +1,3 @@
-ARRGLOS A FUTURO
--- nombrar variables con counter para ser mas esplicitos
-
-
-
 CONTEOS
 -- conteo de parpadeos cortos (1 segs)
 -- conteo de microsueños (>=3 segs)
@@ -32,7 +27,7 @@ NIVEL 4
 -- Alerta roja, activa la alerta de nivel 3 y envia por mensaje la ubicacion a un destinario prestablecido, este
 tipo de alerta es la mas alta dado que se activa solo si el conductor se quedo dormido completamente
 
-<<<<<<< HEAD
+
 DESACTIVACION DE ALERTAS
 -- Nivel 1 y 2: levantar un dedo frente la camara 
 -- Nivel 3: levantar dos dedos durante dos segundos
@@ -45,9 +40,17 @@ INDICADORES DE ALERTAS
 -- Alerta 2 (amarilla): Combinación de varios indicadores o signos más fuertes de somnolencia, como varios parpadeos cortos consecutivos o un bostezo prolongado.
 -- Alerta 3 (naranja): Microsueños, cabeceos, repetidas frotaciones de ojos y varios indicadores en un corto periodo de tiempo.
 -- Alerta 4 (roja): El sistema detecta que el conductor ha cerrado los ojos por un periodo prolongado o hay una combinación extrema de indicadores que demuestran que está completamente dormido.
->>>>>>> fad6288d81447c55fdb493370cffb1f2662e9d63
+
 
 COMPONENTES
 -- integracion de los ojos con el conteo
 -- utilizacion de datos concretos
 -- el componente del cuerpo son 3 puntos, YA SE TIENE 2
+
+
+DOCUMENTACION
+-- adjuntar todas las librerias usadas
+-- adjuntar informacion de mediapipe y python 
+-- diagramas de flujo del funcionamineto del programa
+-- informacion de los distintos puntos  
+    -- se debe adjuntar los puntos del hand, face, holistic y explicar esto 

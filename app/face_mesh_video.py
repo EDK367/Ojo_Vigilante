@@ -3,7 +3,12 @@ import cv2
 import mediapipe as mp
 import numpy as np
 import matplotlib.pyplot as plt
+import time
 from collections import deque
+from alerts.lvl1 import alert_lvl_one
+from alerts.lvl2 import alert_lvl_two
+from alerts.lvl3 import alert_lvl_three
+from alerts.lvl4 import alert_lvl_four
 from function.function_points import aspect_ratio, average, calculate_distance
 from tools.drawing import drawing_triangle, plotting_imgMouth, plotting_imgEyes
 # estas 2 funciones estan para recolectar informacion en tiempo real
@@ -46,8 +51,8 @@ NUM_FRAME_DOZZING = 2
 aux_counter_dozzing = 0
 
 
-longBlinks = 0 # parpadeos largos
-shortBlinks = 0 # parpadeos cortos
+longBlinks = 0 # microsueños
+shortBlinks = 0 # parpadeos 
 yawns = 0 # bostezos
 nodding_off = 0 # cabeceos
 rubs = 0 # frotaciones de ojos
@@ -64,6 +69,56 @@ iE = 0
 # creando ventana
 cv2.namedWindow('Ojo Vigilante', cv2.WINDOW_NORMAL)
 
+# contadores auxiliares
+blinks_aux = 0
+yawns_aux = 0
+rubs_aux = 0
+longblinks_aux = 0
+nodding_off_aux = 0
+#variables para alertas
+alert_active = False
+start_time = time.time()
+
+def alerts_controller():
+    global blinks_aux, yaws_aux, rubs_aux, longblinks_aux, nodding_off_aux, alert_active
+
+    if blinks_aux >= 15 or yaws_aux >= 2:
+        print("activando alerta 1")
+        activate_alert(1)
+        
+    elif rubs_aux >= 3 or yaws_aux >= 3:
+        print("activando alerta 2")
+        activate_alert(2)
+        
+    elif rubs_aux >= 5 or yaws_aux >= 6 or nodding_off_aux >= 4:
+        print("activando alerta 3")
+        activate_alert(3)
+        
+    elif longblinks_aux == 1:
+        print("activando alerta 4")
+        activate_alert(4)
+
+    else:
+        print("todo bien B)")
+    # reiniciando contadores auxiliares 
+    blinks_aux = 0
+    yaws_aux = 0
+    rubs_aux = 0
+    longblinks_aux = 0
+    
+def activate_alert(level):
+    global alert_active
+    alert_active = True #activando alertas
+    print("activando alerta nivel: ", level)
+    if level == 1:
+        alert_lvl_one(True)
+    elif level == 2:
+        alert_lvl_two(True)
+    elif level == 3:
+        alert_lvl_three(True)
+    elif level == 4:
+        alert_lvl_four(True)
+    
 try:
     # configuramos todos los datos necesarios para la captura de la camara
     with mp_face_mesh.FaceMesh(
@@ -111,6 +166,13 @@ try:
             coordinate_left_eye = []
             coordinate_right_eye = []
             coordinate_shoulder_nose = []
+            
+            if time.time() - start_time >= 30: # cada 30 segundos se llama a la funcion de las alertas
+                if not alert_active:
+                    alerts_controller()  # revisando si alguna alerta se activa
+                
+                start_time = time.time()# reiniciando el contador de tiempo
+                alert_active = False  # limpiar var si no hay alerta activa
             
             # rostro # FACEMESH_CONTOURS # FACEMESH_TESSELATION
             mp_drawing.draw_landmarks(

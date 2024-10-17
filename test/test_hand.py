@@ -99,8 +99,8 @@ with mp_hands.Hands(
                 nx, ny = palm_centroid(cordinates_palm)
                 cv2.circle(frame, (nx, ny), 3, (0, 255, 0), 5)
                 cordinates_centroid = np.array([nx, ny])
-                coordinates_ft = np.array(cordinates_ft)
-                coordinates_fb = np.array(cordinates_fb)
+                cordinates_ft = np.array(cordinates_ft)
+                cordinates_fb = np.array(cordinates_fb)
                 
                 if len(cordinates_ft) == 4:
                     d_centroid_ft = np.linalg.norm(cordinates_centroid - cordinates_ft, axis=1)

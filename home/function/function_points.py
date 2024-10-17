@@ -1,5 +1,4 @@
 import numpy as np
-
 # CLASE DESTINADA A REALIZAR CALCULOS NECESARIOS
 
 # funcion para calcular punto intermedio de ojos y boca
@@ -18,3 +17,10 @@ def average(x, y):
 # funcion para calular la distancia
 def calculate_distance(point1, point2):
     return np.sqrt((point2[0] - point1[0])**2 + (point2[1]- point1[1])**2)
+
+# funcion para calcular el centro de la mano
+def palm_centroid(cordinates_list):
+    coordinates = np.array(cordinates_list)
+    centroid = np.mean(cordinates_list, axis=0)
+    centroid = int(centroid[0]), int(centroid[1])
+    return centroid
