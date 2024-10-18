@@ -13,7 +13,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.button import Button
 from kivy.uix.popup import Popup
-from function.function_points import aspect_ratio, average, calculate_distance
+from function.function_points import activate_alert, aspect_ratio, average, calculate_distance
 from tools.drawing import drawing_line, drawing_triangle
 from tools.draw_landmarks import draw_landmarks_holistic, draw_landmarks_face_mesh
 from config.config_landmarks import NewFrame
@@ -99,6 +99,17 @@ class VideoWidget(Widget):
         self.aux_counter_dozzing = 0
         self.aux_counter_rubs = 0
         
+        # declaracion de variables auxiliares para alertas
+        self.blink_aux_alert = 0
+        self.yaw_aux_alert = 0
+        self.rub_aux_alert = 0
+        self.longblink_aux_alert = 0
+        self.nodding_off_aux_alert = 0
+        
+        # declaracion de variables para alertas
+        self.alert_active = False
+        self.start_time = time.time()
+        
         # control de frame
         Clock.schedule_interval(self.update, 1.0 / 60.0)
         
@@ -130,6 +141,7 @@ class VideoWidget(Widget):
         self.hand_rubs_update(frame, results_holistic, False, True)
         
         # llamada de alertas
+        self.timer()
         
         # conversion del frame a textura
         self.texture = self._create_texture(frame)
@@ -261,9 +273,9 @@ class VideoWidget(Widget):
             tmp1 = results_holistic.left_hand_landmarks
         if results_holistic.face_landmarks is not None and tmp1 is not None:
             if eye_right:
-                tmp2= index_right_eye
+                tmp2 = index_right_eye
             else: 
-                tmp2= index_left_eye
+                tmp2 = index_left_eye
             #  obteniendo coordendas del ojo derecho/izquierdo
             for index in tmp2:
                 x_eye = int(results_holistic.face_landmarks.landmark[index].x * screenWidth)
@@ -282,12 +294,40 @@ class VideoWidget(Widget):
                     self.aux_counter_rubs = 0
                     self.rubs += 1
                 else:
-                    self.aux_counter_rubs = 0               
+                    self.aux_counter_rubs = 0
+    
+    # logica que llama a la activacion de alertas cada 30 segs
+    def timer():
+        if time.time() - start_time >= 30:
+            if not self.alert_activate:
+                alerts_controller()
+            
+            start_time = time.time()
+            alert_active = False
+                             
 
-    # funciones
-
-
-
+    # logica de activacion de las alertas
+    def alerts_controller():
+        global blink_aux_alert, yaw_aux_alert, rub_aux_alert, longblink_aux_alert, nodding_off_aux_alert
+        global alert_active
+        
+        if blink_aux_alert >= 15 or yaw_aux_alert >= 2:
+            print("activando alerta 1")
+            activate_alert(1)
+            alert_active = True
+        elif rub_aux_alert >= 3 or yaw_aux_alert >= 3:
+            print("activando alerta 2")
+            activate_alert(2)
+            alert_active = True
+        elif rub_aux_alert >= 5 or yaw_aux_alert >= 6 or nodding_off_aux_alert >= 4:
+            print("activando alerta 3")
+            activate_alert(3)
+            alert_active = True
+        elif longblink_aux_alert == 1:
+            print("activando alerta 4")
+            activate_alert(4)
+            alert_active = True
+            
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)

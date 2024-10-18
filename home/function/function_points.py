@@ -1,4 +1,9 @@
 import numpy as np
+# imports de alertas
+from home.alerts.lvl1 import alert_lvl_one
+from home.alerts.lvl2 import alert_lvl_two
+from home.alerts.lvl3 import alert_lvl_three
+from home.alerts.lvl4 import alert_lvl_four
 # CLASE DESTINADA A REALIZAR CALCULOS NECESARIOS
 
 # funcion para calcular punto intermedio de ojos y boca
@@ -24,3 +29,16 @@ def palm_centroid(cordinates_list):
     centroid = np.mean(cordinates_list, axis=0)
     centroid = int(centroid[0]), int(centroid[1])
     return centroid
+
+# funcion que decide que alerta se activa
+def activate_alert (level):
+    alert_active = True
+    print("activando alerta nivel: ", level)
+    if level == 1:
+        alert_lvl_one(True)
+    elif level == 2:
+        alert_lvl_two(True)
+    elif level == 3:
+        alert_lvl_three(True)
+    elif level == 4:
+        alert_lvl_four(True)

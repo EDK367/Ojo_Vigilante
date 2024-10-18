@@ -20,5 +20,6 @@ def alert_lvl_two(active):
 
             except Exception as e:
                 print(f"Error al reproducir el sonido: {e}")
+        # activar vibracion de celular
         
 alert_lvl_two(True)
