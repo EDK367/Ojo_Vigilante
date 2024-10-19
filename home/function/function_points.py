@@ -1,9 +1,9 @@
 import numpy as np
 # imports de alertas
-from home.alerts.lvl1 import alert_lvl_one
-from home.alerts.lvl2 import alert_lvl_two
-from home.alerts.lvl3 import alert_lvl_three
-from home.alerts.lvl4 import alert_lvl_four
+from alerts.lvl1 import alert_lvl_one
+from alerts.lvl2 import alert_lvl_two
+from alerts.lvl3 import alert_lvl_three
+from alerts.lvl4 import alert_lvl_four
 # CLASE DESTINADA A REALIZAR CALCULOS NECESARIOS
 
 # funcion para calcular punto intermedio de ojos y boca

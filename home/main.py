@@ -80,6 +80,7 @@ class VideoWidget(Widget):
         # configuracion
         self.texture = None # dibujo del frame
         self.frame_count = 0 # control del frame
+        self.start_time = 0 # control de tiempo
         # conteo 
         self.long_blinks = 0 # parpadeos largos
         self.short_blinks = 0 # parpadeos cortos
@@ -98,14 +99,7 @@ class VideoWidget(Widget):
         self.aux_counter_eye = 0
         self.aux_counter_dozzing = 0
         self.aux_counter_rubs = 0
-        
-        # declaracion de variables auxiliares para alertas
-        self.blink_aux_alert = 0
-        self.yaw_aux_alert = 0
-        self.rub_aux_alert = 0
-        self.longblink_aux_alert = 0
-        self.nodding_off_aux_alert = 0
-        
+
         # declaracion de variables para alertas
         self.alert_active = False
         self.start_time = time.time()
@@ -297,36 +291,35 @@ class VideoWidget(Widget):
                     self.aux_counter_rubs = 0
     
     # logica que llama a la activacion de alertas cada 30 segs
-    def timer():
-        if time.time() - start_time >= 30:
-            if not self.alert_activate:
-                alerts_controller()
+    def timer(self):
+        if time.time() - self.start_time >= 30:
+            print("ya llego a timer")
+            if not self.alert_active:
+                self.alerts_controller()
             
-            start_time = time.time()
-            alert_active = False
+            self.start_time = time.time()
+            self.alert_active = False
                              
 
     # logica de activacion de las alertas
-    def alerts_controller():
-        global blink_aux_alert, yaw_aux_alert, rub_aux_alert, longblink_aux_alert, nodding_off_aux_alert
-        global alert_active
-        
-        if blink_aux_alert >= 15 or yaw_aux_alert >= 2:
+    def alerts_controller(self):
+        print("Aca llega")
+        if self.short_blinks >= 15 or self.yawns >= 2:
             print("activando alerta 1")
             activate_alert(1)
-            alert_active = True
-        elif rub_aux_alert >= 3 or yaw_aux_alert >= 3:
+            self.alert_active = True
+        elif self.rubs >= 3 or self.yawns >= 3:
             print("activando alerta 2")
             activate_alert(2)
-            alert_active = True
-        elif rub_aux_alert >= 5 or yaw_aux_alert >= 6 or nodding_off_aux_alert >= 4:
+            self.alert_active = True
+        elif self.rubs >= 5 or self.yawns >= 6 or self.nodding_off >= 4:
             print("activando alerta 3")
             activate_alert(3)
-            alert_active = True
-        elif longblink_aux_alert == 1:
+            self.alert_active = True
+        elif self.nodding_off > 10:
             print("activando alerta 4")
             activate_alert(4)
-            alert_active = True
+            self.alert_active = True
             
     # logica del frame de kivy
     def _create_texture(self, frame):

@@ -22,4 +22,3 @@ def alert_lvl_two(active):
                 print(f"Error al reproducir el sonido: {e}")
         # activar vibracion de celular
         
-alert_lvl_two(True)
