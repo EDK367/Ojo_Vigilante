@@ -1,7 +1,8 @@
 import cv2
 import mediapipe as mp
-import configparser
 import numpy as np
+import time
+import configparser
 from math import acos, degrees
 import kivy
 kivy.require('2.3.0')
@@ -14,7 +15,8 @@ from kivy.uix.popup import Popup
 from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
 from function.function_points import palm_centroid, aspect_ratio
-from data.sound_config import sound_config_welcome, sound_option, front_face, eyes_config, mouth_config
+from data.sound_config import sound_config_welcome, face_no_detected, sound_option
+from data.sound_config import front_face, eyes_config, mouth_config, analyzed_data
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
 mp_drawing_styles = mp.solutions.drawing_styles # dibujo por default
@@ -42,7 +44,6 @@ class NewFrame(Screen):
     is_active_new = False
     is_active_sound = False
     def __init__(self, **kwargs):
-        
         super(NewFrame, self).__init__(**kwargs)
         self.capture = cv2.VideoCapture(0, cv2.CAP_DSHOW) # captura de camara con cv2 
         # declaracion y configuracion de holistic y face_mesh (holistic por si sirve a futuro)
@@ -59,12 +60,16 @@ class NewFrame(Screen):
             min_detection_confidence=0.7,
             min_tracking_confidence=0.7
         )
+        # banderas
+        self.sound = False
+        
         # variables de configuracion
         self.total_config_eye = []
         self.total_config_mouth = []
         self.eyes = 0
         self.mouth = 0
         self.counter_smoothed = "_"
+        self.timer_start = 0 # control de tiempo
         self.finger_activete_one = False # opcion 1
         self.finger_activete_two = False # opcion 2
         self.timer_start_eye = False # activacion del 1
@@ -139,24 +144,25 @@ class NewFrame(Screen):
             self.hand_counter_option(frame, results_hands)
         
         # verificacion si ya se tiene los datos para actualizar 
-        if len(self.total_config_eye) > 75:
-            np.savetxt(f"home\data\documents\config_eye.csv", self.total_config_eye, delimiter=";", fmt='%d')
-            print(self.total_config_eye)
+        if len(self.total_config_eye) > 50:
+            np.savetxt(f"home\data\documents\config_eye.csv", self.total_config_eye, delimiter=";", fmt='%f')
             self.total_config_eye = []
             self.finger_activete_one = False
             self.timer_start_eye = False
             self.finger_activete_two = False
             self.timer_start_mouth = False
             self.config_eyes_label.text = "Ojos Actualizados"
+            analyzed_data(True)
         
-        if len(self.total_config_mouth) > 50:
-            np.savetxt(f"home\data\documents\config_mouth.csv", self.total_config_mouth, delimiter=";", fmt='%d')
+        if len(self.total_config_mouth) > 140:
+            np.savetxt(f"home\data\documents\config_mouth.csv", self.total_config_mouth, delimiter=";", fmt='%f')
             self.total_config_mouth = []
             self.finger_activete_two = False
             self.timer_start_mouth = False
             self.finger_activete_one = False
             self.timer_start_eye = False
             self.config_mouth_label.text = "Boca Actualizada"
+            analyzed_data(True)
             
         self.texture = self._create_texture(frame)
         self.on_draw() 
@@ -247,22 +253,21 @@ class NewFrame(Screen):
             self.counter_smoothed = str(int(np.median(fingers_history)))
             
             # cronometro para configurar boca
-            if total_fingers == 1:                
-                if not self.timer_start_eye:  
-                    front_face(True)         
-                    self.timer_start_eye = True
-                    Clock.schedule_once(self.activete_config_eye, 2) 
-            elif total_fingers == 2:
-                if not self.timer_start_mouth:
-                    self.timer_start_mouth = True
-                    Clock.schedule_once(self.activete_config_mouth, 4)
-            else:
-                self.timer_start_eye = False   
-                self.timer_start_mouth = False
+            print(self.counter_smoothed)
             
-        else: 
-            self.counter_smoothed = 0
-
+            if total_fingers == 1:   
+                if not self.timer_start_eye:  
+                    self.timer_start_eye = True
+                    self.timer_start_mouth = False
+                    Clock.schedule_once(self.activete_config_eye, 4) 
+                    front_face(True)
+            elif total_fingers == 2:
+                if not self.timer_start_mouth: 
+                    self.timer_start_mouth = True
+                    self.timer_start_eye = False
+                    Clock.schedule_once(self.activete_config_mouth, 4)
+                    front_face(True)
+            
     # logica para configurar los ojos
     def update_eyes(self, frame, results_face_mesh):
         screenWidth, screenHeight= frame.shape[1], frame.shape[0]
@@ -286,6 +291,7 @@ class NewFrame(Screen):
             right_eye = aspect_ratio(coordinate_right_eye)
             total_eye = (right_eye + left_eye) / 2
             self.total_config_eye.append(total_eye)
+
             
     # logica para configurar la boca
     def update_mouth(self, frame, results_face_mesh):
@@ -302,6 +308,7 @@ class NewFrame(Screen):
                     cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
             total_yawn = aspect_ratio(coordinate_yawn) 
             self.total_config_mouth.append(total_yawn)
+        
    
     # activacion de la opcion 1
     def activete_config_eye(self, dt):
@@ -314,7 +321,7 @@ class NewFrame(Screen):
         if self.timer_start_mouth:
             mouth_config(True)
             self.finger_activete_two = True
-                  
+                     
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
