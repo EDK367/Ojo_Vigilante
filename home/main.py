@@ -120,7 +120,6 @@ class VideoWidget(Widget):
     def update(self, dt):  
         # caputra de datos en la camara
         ret, frame = self.capture.read()
-        # detener
         
         # fallo de captura en imagen
         if not ret:
@@ -440,5 +439,3 @@ class MainApp(App):
 if __name__ == '__main__':
     MainApp().run()
    
-    
-    

@@ -1,7 +1,6 @@
 import numpy as np
 
 # CLASE DESTINADA A REALIZAR CALCULOS NECESARIOS
-
 # funcion para calcular punto intermedio de ojos y boca
 def aspect_ratio(coordinates):
     # estas coordenadas son los de la formula solo que con arrays

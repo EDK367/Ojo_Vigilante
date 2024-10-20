@@ -141,6 +141,7 @@ class NewFrame(Screen):
         # verificacion si ya se tiene los datos para actualizar 
         if len(self.total_config_eye) > 75:
             np.savetxt(f"home\data\documents\config_eye.csv", self.total_config_eye, delimiter=";", fmt='%d')
+            print(self.total_config_eye)
             self.total_config_eye = []
             self.finger_activete_one = False
             self.timer_start_eye = False
