@@ -1,2 +1,14 @@
 #:kivy 2.3.0
+
 <VideoWidget>:
+    canvas.before:
+        Color:
+            rgba: 0.2, 0.6, 0.8, 1  # Color de fondo
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    # Estilos para los Labels de VideoWidget
+    Label:
+        font_size: '40sp'
+        color: 0.8, 0.9, 0.9, 1

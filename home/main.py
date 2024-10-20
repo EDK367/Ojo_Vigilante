@@ -21,6 +21,7 @@ from tools.drawing import drawing_line, drawing_triangle
 from tools.draw_landmarks import draw_landmarks_holistic, draw_landmarks_face_mesh
 from tools.activate_alerts_lvl import activate_alert
 from config.config_landmarks import NewFrame
+from kivy.lang import Builder
 
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
@@ -370,6 +371,8 @@ class VideoWidget(Widget):
 # creacion de la app 
 class MainApp(App):
     def build(self):
+        print("cargando archivo de estilo")
+        Builder.load_file('config_style_main.kv')
         # contenedor
         self.title = "Ojo Vigilante"
         self.icon = "home\images\logo.jpeg"
