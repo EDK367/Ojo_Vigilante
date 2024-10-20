@@ -1,11 +1,13 @@
 import cv2
 import mediapipe as mp
 import time
+import configparser
 import numpy as np
 from math import acos, degrees
 import kivy
 kivy.require('2.3.0')
 from kivy.uix.screenmanager import Screen
+from kivy.core.audio import SoundLoader
 from kivy.uix.label import Label
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -13,8 +15,8 @@ from kivy.uix.button import Button
 from kivy.uix.popup import Popup
 from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
-from function.function_points import palm_centroid
-
+from function.function_points import palm_centroid, aspect_ratio
+from data.sound_config import sound_config_welcome
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
 mp_drawing_styles = mp.solutions.drawing_styles # dibujo por default
@@ -35,17 +37,19 @@ finger_base = [6, 10, 14, 18]
 
 # suavizado de conteo
 fingers_history = []
-
 # clase para NewFrame
 class NewFrame(Screen):
     # funcion de ejecucion
     # bandera para controlar el estado del frame
-    is_active = False
+    is_active_new = False
+    is_active_sound = False
     def __init__(self, **kwargs):
+        
         super(NewFrame, self).__init__(**kwargs)
         self.capture = cv2.VideoCapture(0, cv2.CAP_DSHOW) # captura de camara con cv2 
         # declaracion y configuracion de holistic y face_mesh (holistic por si sirve a futuro)
-        self.holistic = mp_holistic.Holistic(static_image_mode=False, model_complexity=1)
+        self.holistic = mp_holistic.Holistic(static_image_mode=False,
+            model_complexity=1)
         self.face_mesh = mp_face_mesh.FaceMesh(static_image_mode=False, 
             max_num_faces=1, 
             refine_landmarks=True, 
@@ -57,12 +61,16 @@ class NewFrame(Screen):
             min_detection_confidence=0.7,
             min_tracking_confidence=0.7
         )
-        # variables
+        # variables de configuracion
+        self.total_config_eye = []
+        self.total_config_mouth = []
         self.eyes = 0
         self.mouth = 0
         self.counter_smoothed = "_"
-        self.finger_activete_one = False
-        self.timer_start = False
+        self.finger_activete_one = False # opcion 1
+        self.finger_activete_two = False # opcion 2
+        self.timer_start_eye = False # activacion del 1
+        self.timer_start_mouth = False # activacion del 2
         # declaracion del layout
         layout = BoxLayout(orientation='vertical')
         # se declara un GridLayout para ver la opcion seleccionada y la metemos al layout
@@ -78,16 +86,16 @@ class NewFrame(Screen):
         
         # declaramos un GridLayout para la informacion y los botones
         config_layout = GridLayout(cols=6, size_hint=(1, 0.2))
-        self.config_eyes = Label(text="Ojos: 0", font_size='15sp', color=(1, 1, 1, 1))
-        self.config_mouth = Label(text="Boca: 0", font_size='15sp', color=(1, 1, 1, 1))
+        self.config_eyes_label = Label(text="Ojos Sin Actualizar", font_size='15sp', color=(1, 1, 1, 1))
+        self.config_mouth_label = Label(text="Boca Sin Actualizar", font_size='15sp', color=(1, 1, 1, 1))
         back_button = Button(text="Cancelar", size_hint=(0.3, 0.3), size=(100, 50))
         info_button = Button(text="Informacion", size_hint=(0.3, 0.3), size=(25, 25))
         confirm_button = Button(text="Confirmar", size_hint=(0.3, 0.3), size=(10, 10))
         back_button.bind(on_release=self.go_back)
         info_button.bind(on_release=self.go_info)
         config_layout.add_widget(back_button)
-        config_layout.add_widget(self.config_eyes)
-        config_layout.add_widget(self.config_mouth)
+        config_layout.add_widget(self.config_eyes_label)
+        config_layout.add_widget(self.config_mouth_label)
         config_layout.add_widget(info_button)
         config_layout.add_widget(confirm_button)
         
@@ -99,15 +107,17 @@ class NewFrame(Screen):
 
         layout.add_widget(config_layout)
         self.add_widget(layout)  
-        Clock.schedule_interval(self.update, 1.0 / 60.0)
+        Clock.schedule_interval(self.update, 1.0 / 30.0)
 
           
     # logica de actualizacion del frame
     def update(self, dt):
         # if para verificar si la bandera esta activa
-        if not NewFrame.is_active:
+        if not NewFrame.is_active_new:
             return
-        
+        if NewFrame.is_active_sound:
+            sound_config_welcome(True)
+            NewFrame.is_active_sound = False
         ret, frame = self.capture.read()
         if not ret:
             return
@@ -118,16 +128,41 @@ class NewFrame(Screen):
         results_face_mesh = self.face_mesh.process(frame_rgb) # cara
         results_hands = self.hand.process(frame_rgb)
         
-        if self.finger_activete_one:
-            print("opcion activar")
+        # if para activar la personalizacion
+        if self.finger_activete_one or self.finger_activete_two:
+            if self.finger_activete_one:
+                print(len(self.total_config_eye), self.finger_activete_one, self.finger_activete_two)
+                self.update_eyes(frame, results_face_mesh)
+            elif self.finger_activete_two:
+                print(len(self.total_config_mouth), self.finger_activete_one, self.finger_activete_two)
+                self.update_mouth(frame, results_face_mesh)
         else:
             # funcion para opcion de configuracion
             self.hand_counter_option(frame, results_hands)
         
+        # verificacion si ya se tiene los datos para actualizar 
+        if len(self.total_config_eye) > 50:
+            np.savetxt(f"home\data\documents\config_eye.csv", self.total_config_eye, delimiter=";", fmt='%d')
+            self.total_config_eye = []
+            self.finger_activete_one = False
+            self.timer_start_eye = False
+            self.finger_activete_two = False
+            self.timer_start_mouth = False
+            self.config_eyes_label.text = "Ojos Actualizados"
+        if len(self.total_config_mouth) > 50:
+            np.savetxt(f"home\data\documents\config_mouth.csv", self.total_config_mouth, delimiter=";", fmt='%d')
+            self.total_config_mouth = []
+            self.finger_activete_two = False
+            self.timer_start_mouth = False
+            self.finger_activete_one = False
+            self.timer_start_eye = False
+            self.config_mouth_label.text = "Boca Actualizada"
+            
         self.texture = self._create_texture(frame)
         self.on_draw() 
         
         self.counter_option_label.text = f"Opción: {(self.counter_smoothed)}"
+        
         self.frame_count += 1
 
     # logica para la comprobacion de datos
@@ -213,19 +248,78 @@ class NewFrame(Screen):
             
             # cronometro para configurar boca
             if total_fingers == 1:                
-                if not self.timer_start:                    
-                    self.timer_start = True
-                    Clock.schedule_once(self.activete_config, 3) 
+                if not self.timer_start_eye:                
+                    self.timer_start_eye = True
+                    Clock.schedule_once(self.activete_config_eye, 3) 
+            elif total_fingers == 2:
+                if not self.timer_start_mouth:
+                    self.timer_start_mouth = True
+                    Clock.schedule_once(self.activete_config_mouth, 3)
             else:
-                self.timer_start = False   
-                
+                self.timer_start_eye = False   
+                self.timer_start_mouth = False
+            
         else: 
             self.counter_smoothed = 0
 
+    # logica para configurar los ojos
+    def update_eyes(self, frame, results_face_mesh):
+        screenWidth, screenHeight= frame.shape[1], frame.shape[0]
+        if results_face_mesh.multi_face_landmarks is not None:
+            coordinate_right_eye = []
+            coordinate_left_eye = []
+            for face_landmarks in results_face_mesh.multi_face_landmarks: 
+                for index in index_left_eye:
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
+                    coordinate_left_eye.append([x,y])
+                    cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
+                    cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
+                for index in index_right_eye:
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
+                    coordinate_right_eye.append([x,y])
+                    cv2.circle(frame, (x,y), 2, (0, 0, 0), 1)
+                    cv2.circle(frame, (x,y), 1, (0, 45, 0), 1)
+            left_eye = aspect_ratio(coordinate_left_eye)
+            right_eye = aspect_ratio(coordinate_right_eye)
+            total_eye = (right_eye + left_eye) / 2
+            self.total_config_eye.append(total_eye)
+            
+    # logica para configurar la boca
+    def update_mouth(self, frame, results_face_mesh):
+        screenWidth, screenHeight = frame.shape[1], frame.shape[0]
+        if results_face_mesh.multi_face_landmarks is not None:
+            coordinate_yawn = []
+            for face_landmarks in results_face_mesh.multi_face_landmarks:
+               # for para los puntos de la boca
+                for index in index_mouth:
+                    x = int(face_landmarks.landmark[index].x * screenWidth)
+                    y = int(face_landmarks.landmark[index].y * screenHeight)
+                    coordinate_yawn.append([x,y])
+                    cv2.circle(frame, (x,y), 2, (100, 100, 100), 1)
+                    cv2.circle(frame, (x,y), 1, (128, 0, 250), 1)
+            total_yawn = aspect_ratio(coordinate_yawn) 
+            self.total_config_mouth.append(total_yawn)
+   
     # activacion de la opcion 1
-    def activete_config(self, dt):
-        if self.timer_start:
+    def activete_config_eye(self, dt):
+        if self.timer_start_eye:
+            self.play_sound("home\sounds\close-eye-Mildred.mp3")
             self.finger_activete_one = True
+         
+    # activacion de la opcion 2
+    def activete_config_mouth(self, dt):
+        if self.timer_start_mouth:
+            self.finger_activete_two = True
+                 
+    # encargado de reproducir el sonido de manera simultanea en kivy
+    def play_sound(self, sound_file):
+        sound = SoundLoader.load(sound_file)
+        if sound:
+            print("Tiene que sonar")
+            sound.play()    
+            
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -251,17 +345,23 @@ class NewFrame(Screen):
 
     def stop(self):
         self.capture.release()
-        self.holistic.close()  
+        #self.holistic.close()  
 
-    # funciones de los botones
     # cancelar
     def go_back(self, instance):
-        NewFrame.is_active = False
-        self.manager.current = 'main'  
+        #from main import VideoWidget
+        NewFrame.is_active_new = False
+        self.manager.current = 'main'
+        config = configparser.ConfigParser()
+        config.read('home\config\config.ini')
+
+        config['Constants']['is_active_main'] = 'True'  
+
+        with open('home\config\config.ini', 'w') as configfile:
+            config.write(configfile)
     
     # informacion de configuracion
     def go_info(self, instance):
-        NewFrame.is_active = True
         box = BoxLayout(orientation = 'vertical', padding = 3)
         box.add_widget(Label(text = "Informacion de medidas"))
         box.add_widget(Label(text = "Levante un dedo para configurar los ojos"))
@@ -278,3 +378,5 @@ class NewFrame(Screen):
         
     def close_button(self, popup, action):
         popup.dismiss()
+        
+
