@@ -54,3 +54,5 @@ DOCUMENTACION
 -- diagramas de flujo del funcionamineto del programa
 -- informacion de los distintos puntos  
     -- se debe adjuntar los puntos del hand, face, holistic y explicar esto 
+
+HACER EL MANUAL DE USUARIO
