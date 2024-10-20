@@ -3,21 +3,30 @@ import pygame as pg
 import os
 import time
 
-# ubicacion del audio de la alerta
-alert_sound =  r"home\sounds\config-Mildred.mp3"
-
+# ESTA CLASE ESTA DESTINA A REPRODUCIR EL SONIDO EN config_landmarks
+# sonido de bienvenida a configuracion
 def sound_config_welcome(active):
     if active:
-       if os.path.exists(alert_sound):
-            try:
-                pg.mixer.music.load(alert_sound) # cargando el archivo de audio
-                pg.mixer.music.set_volume(0.6) # colocando el nivel del audio al 40% 
-                pg.mixer.music.play() # reproduciendo el archivo de audio
-                print("reproduciendo audio")
-
-                while pg.mixer.music.get_busy():
-                    time.sleep(1)
-                             
-            except Exception as e:
-                print(f"Error al reproducir el sonido: {e}")
-            
+       sound = pg.mixer.Sound("home\sounds\config-Mildred.mp3")
+       sound.play()
+       
+# sonido explicando la opcion 1 y la opcion 2
+def sound_option(active):
+    if active:
+       sound = pg.mixer.Sound("home\sounds\config-eye-mouth-Mildred.mp3")
+       sound.play()
+# sonido de que mire de frente   
+def front_face(active):
+    if active:
+       sound = pg.mixer.Sound("home\sounds\please-Mildred.mp3")
+       sound.play()
+# configuracion de ojos
+def eyes_config(active):
+    if active:
+       sound = pg.mixer.Sound("home\sounds\close-eye-Mildred.mp3")
+       sound.play()
+#configuracion de la boca           
+def mouth_config(active):
+    if active:
+       sound = pg.mixer.Sound("home\sounds\yawn-Mildred.mp3")
+       sound.play()

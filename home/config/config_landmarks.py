@@ -1,13 +1,11 @@
 import cv2
 import mediapipe as mp
-import time
 import configparser
 import numpy as np
 from math import acos, degrees
 import kivy
 kivy.require('2.3.0')
 from kivy.uix.screenmanager import Screen
-from kivy.core.audio import SoundLoader
 from kivy.uix.label import Label
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -16,7 +14,7 @@ from kivy.uix.popup import Popup
 from kivy.clock import Clock
 from kivy.graphics import Color, Rectangle
 from function.function_points import palm_centroid, aspect_ratio
-from data.sound_config import sound_config_welcome
+from data.sound_config import sound_config_welcome, sound_option, front_face, eyes_config, mouth_config
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
 mp_drawing_styles = mp.solutions.drawing_styles # dibujo por default
@@ -141,7 +139,7 @@ class NewFrame(Screen):
             self.hand_counter_option(frame, results_hands)
         
         # verificacion si ya se tiene los datos para actualizar 
-        if len(self.total_config_eye) > 50:
+        if len(self.total_config_eye) > 75:
             np.savetxt(f"home\data\documents\config_eye.csv", self.total_config_eye, delimiter=";", fmt='%d')
             self.total_config_eye = []
             self.finger_activete_one = False
@@ -149,6 +147,7 @@ class NewFrame(Screen):
             self.finger_activete_two = False
             self.timer_start_mouth = False
             self.config_eyes_label.text = "Ojos Actualizados"
+        
         if len(self.total_config_mouth) > 50:
             np.savetxt(f"home\data\documents\config_mouth.csv", self.total_config_mouth, delimiter=";", fmt='%d')
             self.total_config_mouth = []
@@ -248,13 +247,14 @@ class NewFrame(Screen):
             
             # cronometro para configurar boca
             if total_fingers == 1:                
-                if not self.timer_start_eye:                
+                if not self.timer_start_eye:  
+                    front_face(True)         
                     self.timer_start_eye = True
-                    Clock.schedule_once(self.activete_config_eye, 3) 
+                    Clock.schedule_once(self.activete_config_eye, 2) 
             elif total_fingers == 2:
                 if not self.timer_start_mouth:
                     self.timer_start_mouth = True
-                    Clock.schedule_once(self.activete_config_mouth, 3)
+                    Clock.schedule_once(self.activete_config_mouth, 4)
             else:
                 self.timer_start_eye = False   
                 self.timer_start_mouth = False
@@ -305,21 +305,15 @@ class NewFrame(Screen):
     # activacion de la opcion 1
     def activete_config_eye(self, dt):
         if self.timer_start_eye:
-            self.play_sound("home\sounds\close-eye-Mildred.mp3")
+            eyes_config(True)
             self.finger_activete_one = True
          
     # activacion de la opcion 2
     def activete_config_mouth(self, dt):
         if self.timer_start_mouth:
+            mouth_config(True)
             self.finger_activete_two = True
-                 
-    # encargado de reproducir el sonido de manera simultanea en kivy
-    def play_sound(self, sound_file):
-        sound = SoundLoader.load(sound_file)
-        if sound:
-            print("Tiene que sonar")
-            sound.play()    
-            
+                  
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -374,6 +368,7 @@ class NewFrame(Screen):
         box.add_widget(box_button)
         
         popup = Popup(title="Cerrar", content=box, size_hint=(0.5, 0.5))
+        sound_option(True)
         popup.open()
         
     def close_button(self, popup, action):
