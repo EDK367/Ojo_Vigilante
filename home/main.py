@@ -96,7 +96,7 @@ class VideoWidget(Widget):
         self.nodding_off = 0 # cabeceos
         self.rubs = 0 # frotaciones de ojos
         # controlador de conteo
-        self.long_blinks_label = Label(text="Parpadeos largos: 0", font_size='15sp', color=(1, 1, 1, 1))
+        self.long_blinks_label = Label(text="Microsueños: 0", font_size='15sp', color=(1, 1, 1, 1))
         self.short_blinks_label = Label(text="Parpadeos Cortos: 0", font_size='15sp', color=(1, 1, 1, 1))
         self.yawns_label = Label(text="Bostezos: 0", font_size='15sp', color=(1, 1, 1, 1))
         self.nodding_off_label = Label(text="Cabeceos: 0", font_size='15sp', color=(1, 1, 1, 1))
@@ -153,7 +153,7 @@ class VideoWidget(Widget):
         self.texture = self._create_texture(frame)
         self.on_draw()  # actualizacion con el nuevo frame
         
-        self.long_blinks_label.text = f"Parpadeos largos: {(self.long_blinks)}"
+        self.long_blinks_label.text = f"Microsueños: {(self.long_blinks)}"
         self.short_blinks_label.text = f"Parpadeos Cortos: {(self.short_blinks)}"
         self.yawns_label.text = f"Bostezos: {(self.yawns)}"
         self.nodding_off_label.text = f"Cabeceos: {(self.nodding_off)}"
@@ -234,7 +234,7 @@ class VideoWidget(Widget):
             if total_eye < CLOSED_EYE:
                 self.aux_counter_eye += 1
             else:
-                if self.aux_counter_eye >= NUM_FRAME_CLOSED + 25:
+                if self.aux_counter_eye >= NUM_FRAME_CLOSED + 15:
                     self.aux_counter_eye = 0
                     self.long_blinks += 1
                 elif  self.aux_counter_eye >= NUM_FRAME_CLOSED:

@@ -419,7 +419,7 @@ class NewFrame(Screen):
                 processor_mouth = CSVProcessor("home\data\documents\config_mouth.csv", "home\data\documents\processed_mouth.csv")     
                 mean_value_mouth = processor_mouth.process_data(10) 
                 #print("La media despues" ,  mean_value_mouth) 
-                mean_value_mouth = mean_value_mouth + 0.10
+                mean_value_mouth = mean_value_mouth + 0.20
                 config['Constants']['mouth_constants'] = str(mean_value_mouth)
         # actualizar constantes
         with open('home\config\config.ini', 'w') as configfile:
