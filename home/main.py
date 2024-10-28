@@ -16,12 +16,12 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.button import Button
 from kivy.uix.popup import Popup
 from kivy.properties import BooleanProperty
+from kivy.lang import Builder
 from function.function_points import aspect_ratio, average, calculate_distance
 from tools.drawing import drawing_line, drawing_triangle
 from tools.draw_landmarks import draw_landmarks_holistic, draw_landmarks_face_mesh
 from tools.activate_alerts_lvl import activate_alert
 from config.config_landmarks import NewFrame
-from kivy.lang import Builder
 
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
@@ -107,7 +107,7 @@ class VideoWidget(Widget):
         self.aux_counter_eye = 0
         self.aux_counter_dozzing = 0
         self.aux_counter_rubs = 0
-
+        self.reset = 0
         # declaracion de variables para alertas
         self.alert_active = False
         self.start_time = time.time()
@@ -234,7 +234,10 @@ class VideoWidget(Widget):
             if total_eye < CLOSED_EYE:
                 self.aux_counter_eye += 1
             else:
-                if  self.aux_counter_eye >= NUM_FRAME_CLOSED:
+                if self.aux_counter_eye >= NUM_FRAME_CLOSED + 25:
+                    self.aux_counter_eye = 0
+                    self.long_blinks += 1
+                elif  self.aux_counter_eye >= NUM_FRAME_CLOSED:
                     self.aux_counter_eye = 0
                     self.short_blinks += 1
                 else: 
@@ -286,7 +289,7 @@ class VideoWidget(Widget):
                 x_eye = int(results_holistic.face_landmarks.landmark[index].x * screenWidth)
                 y_eye = int(results_holistic.face_landmarks.landmark[index].y * screenHeight)
             
-            #obteniendo coordenadas de la mano derecha/izquierda
+            # obteniendo coordenadas de la mano derecha/izquierda
             for index in index_hand:
                 x_hand = int(tmp1.landmark[index].x * screenWidth)
                 y_hand = int(tmp1.landmark[index].y * screenHeight)
@@ -303,33 +306,40 @@ class VideoWidget(Widget):
     
     # logica que llama a la activacion de alertas cada 30 segs
     def timer(self):
-        if time.time() - self.start_time >= 30:
-            print("ya llego a timer")
+        if time.time() - self.start_time >= 8:
+            print("llega a 8")
             if not self.alert_active:
                 self.alerts_controller()
-            
             self.start_time = time.time()
             self.alert_active = False
-                             
+            self.reset += 1
+            
+        if self.reset == 4:
+            self.reset = 0
+            self.deactivate()
+
     # logica de activacion de las alertas
     def alerts_controller(self):
-        print("Aca llega")
-        if self.short_blinks >= 15 or self.yawns >= 2:
+        if self.short_blinks >= 6 or self.yawns >= 3:
             print("activando alerta 1")
             activate_alert(1)
             self.alert_active = True
-        elif self.rubs >= 3 or self.yawns >= 3:
-            print("activando alerta 2")
-            activate_alert(2)
-            self.alert_active = True
-        elif self.rubs >= 5 or self.yawns >= 6 or self.nodding_off >= 4:
+            self.deactivate()
+        elif self.rubs >= 5 or self.yawns >= 6 or self.nodding_off >= 3:
             print("activando alerta 3")
             activate_alert(3)
             self.alert_active = True
-        elif self.nodding_off > 10:
+            self.deactivate()
+        elif self.rubs >= 3 or self.yawns >= 4:
+            print("activando alerta 2")
+            activate_alert(2)
+            self.alert_active = True
+            self.deactivate()
+        elif self.nodding_off > 10 or self.long_blinks > 3:
             print("activando alerta 4")
             activate_alert(4)
             self.alert_active = True
+            self.deactivate()
     
     # encargado de reproducir el sonido de manera simultanea
     def play_sound(self, sound_file):
@@ -338,9 +348,23 @@ class VideoWidget(Widget):
     def _play_sound_thread(self, sound_file):       
         sound = SoundLoader.load(sound_file)
         if sound:
-            print("Tiene que sonar")
+            #print("Tiene que sonar")
             sound.play()
-            
+      
+    # logica para el reseteo de valores
+    def deactivate(self):
+        self.long_blinks = 0
+        self.short_blinks = 0
+        self.yawns = 0
+        self.nodding_off = 0
+        self.rubs = 0
+        # Actualizar las etiquetas
+        self.long_blinks_label.text = "Parpadeos largos: 0"
+        self.short_blinks_label.text = "Parpadeos Cortos: 0"
+        self.yawns_label.text = "Bostezos: 0"
+        self.nodding_off_label.text = "Cabeceos: 0"
+        self.rubs_label.text = "Frotaciones de Ojos: 0"       
+    
     # logica del frame de kivy
     def _create_texture(self, frame):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -375,7 +399,7 @@ class MainApp(App):
         Builder.load_file('config_style_main.kv')
         # contenedor
         self.title = "Ojo Vigilante"
-        self.icon = "home\images\logo.jpeg"
+        self.icon = "home\images\logo.png"
         
         screen_manager = ScreenManager()
         main_screen = Screen(name = 'main')

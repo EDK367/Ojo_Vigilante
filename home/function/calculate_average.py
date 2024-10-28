@@ -27,13 +27,13 @@ class CSVProcessor:
         data = self.load_data()
         if data is not None:
 
-            #ordena los datos y eliminar los valores nulos
+            # ordena los datos y eliminar los valores nulos
             column_data = data[0].dropna().sort_values()
 
-            #calcula el número de elementos a eliminar
+            # calcula el número de elementos a eliminar
             remove_count = int(len(column_data) * (percentage_to_remove / 100))
 
-            #Filtrar los datos eliminando el porcentaje mayor
+            # Filtrar los datos eliminando el porcentaje mayor
             filtered_data = column_data[:-remove_count]
 
             # Calcular la media
@@ -56,8 +56,9 @@ class CSVProcessor:
 
 
 # Prueba de la clase CSVProcessor
-processor = CSVProcessor("home/data/documents/config_eye.csv", "home/data/documents/processed_average.csv")
+# processor = CSVProcessor("home/data/documents/config_eye.csv", "home/data/documents/processed_average.csv")
 
 # Procesar los datos y obtener la media, pasarle el porcentaje a eliminar
-mean_value = processor.process_data(10) 
-print(f"La media después de procesar los datos es: {mean_value}")
+#mean_value = processor.process_data(10) 
+#print(f"La media después de procesar los datos es: {mean_value}")
+

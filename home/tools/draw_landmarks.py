@@ -1,13 +1,4 @@
 # clase contenedor para dibujar los landmark
-import cv2
-import mediapipe as mp
-from kivy.app import App
-from kivy.graphics import Color, Rectangle
-from kivy.clock import Clock
-from kivy.uix.widget import Widget
-from kivy.uix.label import Label
-from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.gridlayout import GridLayout
 
 # funcion para dibujar holistic
 def draw_landmarks_holistic(self, frame, results_holistic, mp_drawing, mp_drawing_styles, mp_holistic):

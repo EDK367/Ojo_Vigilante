@@ -17,6 +17,7 @@ from kivy.graphics import Color, Rectangle
 from function.function_points import palm_centroid, aspect_ratio
 from data.sound_config import sound_config_welcome, face_no_detected, sound_option
 from data.sound_config import front_face, eyes_config, mouth_config, analyzed_data
+from function.calculate_average import CSVProcessor
 # declaracion de variables de mediapipe
 mp_drawing = mp.solutions.drawing_utils # dibujo
 mp_drawing_styles = mp.solutions.drawing_styles # dibujo por default
@@ -79,8 +80,10 @@ class NewFrame(Screen):
         # se declara un GridLayout para ver la opcion seleccionada y la metemos al layout
         option_layout = GridLayout(cols=6, size_hint=(1, 0.1))
         self.counter_option_label = Label(text=f"Opción: 0", font_size='20sp', color=(1, 1, 1, 1))
-        self.time_label = Label(text=f"Tiempo: 0", font_size='20sp', color=(1, 1, 1, 1))
+        reset_button = Button(text="Default", size_hint=(0.3, 0.3), size=(20, 20))
         option_layout.add_widget(self.counter_option_label)
+        option_layout.add_widget(reset_button)
+        reset_button.bind(on_release=self.go_reset)
         layout.add_widget(option_layout)
         
         # declaramos camara y la metemos en el layout
@@ -91,11 +94,14 @@ class NewFrame(Screen):
         config_layout = GridLayout(cols=6, size_hint=(1, 0.2))
         self.config_eyes_label = Label(text="Ojos Sin Actualizar", font_size='15sp', color=(1, 1, 1, 1))
         self.config_mouth_label = Label(text="Boca Sin Actualizar", font_size='15sp', color=(1, 1, 1, 1))
-        back_button = Button(text="Cancelar", size_hint=(0.3, 0.3), size=(100, 50))
+        back_button = Button(text="Volver", size_hint=(0.3, 0.3), size=(100, 50))
         info_button = Button(text="Informacion", size_hint=(0.3, 0.3), size=(25, 25))
         confirm_button = Button(text="Confirmar", size_hint=(0.3, 0.3), size=(10, 10))
+        
         back_button.bind(on_release=self.go_back)
         info_button.bind(on_release=self.go_info)
+        confirm_button.bind(on_release=self.go_confirmation)
+        
         config_layout.add_widget(back_button)
         config_layout.add_widget(self.config_eyes_label)
         config_layout.add_widget(self.config_mouth_label)
@@ -144,7 +150,7 @@ class NewFrame(Screen):
             self.hand_counter_option(frame, results_hands)
         
         # verificacion si ya se tiene los datos para actualizar 
-        if len(self.total_config_eye) > 50:
+        if len(self.total_config_eye) > 65:
             np.savetxt(f"home\data\documents\config_eye.csv", self.total_config_eye, delimiter=";", fmt='%f')
             self.total_config_eye = []
             self.finger_activete_one = False
@@ -349,6 +355,21 @@ class NewFrame(Screen):
         self.capture.release()
         #self.holistic.close()  
 
+    # reset de valores
+    def go_reset(self, instance):
+        # se resetea los valores
+        config = configparser.ConfigParser()
+        config.read('home\config\config.ini')
+
+        config['Constants']['mouth_constants'] = '0.60'  
+        config['Constants']['eye_constats'] = '0.17' 
+
+        with open('home\config\config.ini', 'w') as configfile:
+            config.write(configfile)
+        # se confirman cambios
+        self.config_eyes_label.text = "Ojo por Default"
+        self.config_mouth_label.text = "Boca por Default"
+        
     # cancelar
     def go_back(self, instance):
         #from main import VideoWidget
@@ -361,7 +382,7 @@ class NewFrame(Screen):
 
         with open('home\config\config.ini', 'w') as configfile:
             config.write(configfile)
-    
+        
     # informacion de configuracion
     def go_info(self, instance):
         box = BoxLayout(orientation = 'vertical', padding = 3)
@@ -379,7 +400,33 @@ class NewFrame(Screen):
         sound_option(True)
         popup.open()
         
+    # funcion para determinar nuevos valores y regresar al control principal
+    def go_confirmation(self, instance):
+        processor_eye = 0
+        processor_mouth = 0
+        config = configparser.ConfigParser()
+        config.read('home\config\config.ini')
+        # verifica si ya se actualizo los ojos
+        if self.config_eyes_label.text == "Ojos Actualizados":
+                self.config_eyes_label.text = "Ojo Configurado"
+                processor_eye = CSVProcessor("home\data\documents\config_eye.csv", "home\data\documents\processed_eyes.csv") 
+                mean_value_eye = processor_eye.process_data(10) 
+                #print("La media despues" ,  mean_value_eye)
+                config['Constants']['eye_constats'] = str(mean_value_eye)
+        # verifica si ya se actualizo la boca                 
+        if self.config_mouth_label.text == "Boca Actualizada":
+                self.config_mouth_label.text = "Boca Configurada"
+                processor_mouth = CSVProcessor("home\data\documents\config_mouth.csv", "home\data\documents\processed_mouth.csv")     
+                mean_value_mouth = processor_mouth.process_data(10) 
+                #print("La media despues" ,  mean_value_mouth) 
+                mean_value_mouth = mean_value_mouth + 0.10
+                config['Constants']['mouth_constants'] = str(mean_value_mouth)
+        # actualizar constantes
+        with open('home\config\config.ini', 'w') as configfile:
+            config.write(configfile)
+        if self.config_eyes_label.text == 'Ojo Configurado' or self.config_eyes_label.text == 'Boca Configurada':
+            NewFrame.is_active_new = False
+            self.manager.current = 'main'
     def close_button(self, popup, action):
         popup.dismiss()
         
-
