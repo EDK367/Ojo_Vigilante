@@ -22,7 +22,7 @@
             android:id="@+id/configurar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Configurar Rostro"
+            android:text="Recopilar Gestos Faciales"
             android:backgroundTint="#007BFF"
             android:textColor="#000000"
 
